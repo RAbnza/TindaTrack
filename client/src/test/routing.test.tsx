@@ -202,9 +202,25 @@ describe(
             'heading',
             {
               name:
-                /keep inventory accurate/i,
+                /know what’s on the shelf/i,
             },
           ),
+        ).toBeInTheDocument()
+      },
+    )
+
+    it.each([
+      ['is still loading', { setupRequired: null, isLoading: true, error: null }],
+      ['has failed', { setupRequired: null, isLoading: false, error: 'Offline' }],
+    ])(
+      'shows the landing page to a logged-out visitor while the setup check %s',
+      (_, setup) => {
+        Object.assign(mocks.setup, setup)
+
+        renderApp('/')
+
+        expect(
+          screen.getByRole('heading', { name: /know what’s on the shelf/i }),
         ).toBeInTheDocument()
       },
     )

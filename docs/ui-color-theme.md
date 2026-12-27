@@ -42,6 +42,10 @@ The implementation lives in `client/src/index.css`. Layout patterns in `client/s
 - Use solid destructive buttons only for actions that reduce/remove data; errors use a soft surface or explicit text.
 - Avoid feature-specific palettes, strong gradients, neon surfaces, and colored table bodies.
 
+## Landing page colors
+
+The landing page keeps the primary blue and adds awning red, sachet yellow, leaf green, cream and night navy. They are defined as `--lp-*` variables on `.lp` in `client/src/features/landing/landing.css`. Use them only on that page; the application keeps the tokens above.
+
 ## Contrast and typography
 
 Primary on white is approximately 7.00:1; white on primary is the same. Ink text on white is 14.21:1, secondary text is 7.78:1, and muted text is 6.05:1. Muted text on the tinted surface is 5.48:1. Success, warning, destructive, and informational text on their corresponding soft surfaces measure 6.07:1, 5.79:1, 5.81:1, and 5.85:1 respectively.

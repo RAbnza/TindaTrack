@@ -14,6 +14,8 @@ This uses the platform’s UI font, including Segoe UI on Windows. The previous 
 
 The stack is defined once as `--font-sans` in `client/src/index.css` and consumed by the body. Form controls inherit the family without overriding their size and weight utilities.
 
+The landing page is the one exception. Its headings, large numbers and shop labels use Archivo, a variable font served with the site from `@fontsource-variable/archivo`. Body text there still uses the native stack, and the font is not downloaded inside the application.
+
 ## Weights
 
 - **400:** body text, navigation, metadata, helper text.

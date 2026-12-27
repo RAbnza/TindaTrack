@@ -144,6 +144,33 @@ function RootRoute() {
     reload,
   } = useSetupStatus()
 
+  /*
+   * Fresh installation:
+   * the first OWNER must be
+   * created before any public
+   * landing/login flow is used.
+   */
+  if (setupRequired) {
+    return (
+      <Navigate
+        to="/setup"
+        replace
+      />
+    )
+  }
+
+  /*
+   * Logged out:
+   * the landing page needs nothing
+   * from the API, so it doesn't wait
+   * for the setup check or fail with it.
+   */
+  if (!isAuthenticated) {
+    return (
+      <LandingPage />
+    )
+  }
+
   if (
     isLoading ||
     error
@@ -162,42 +189,15 @@ function RootRoute() {
   }
 
   /*
-   * Fresh installation:
-   * the first OWNER must be
-   * created before any public
-   * landing/login flow is used.
-   */
-  if (setupRequired) {
-    return (
-      <Navigate
-        to="/setup"
-        replace
-      />
-    )
-  }
-
-  /*
    * Configured store + active
    * local auth session:
    * go directly to operations.
    */
-  if (isAuthenticated) {
-    return (
-      <Navigate
-        to="/dashboard"
-        replace
-      />
-    )
-  }
-
-  /*
-   * Configured store + logged out:
-   * show the public portfolio
-   * entry point instead of forcing
-   * the visitor to /login.
-   */
   return (
-    <LandingPage />
+    <Navigate
+      to="/dashboard"
+      replace
+    />
   )
 }
 
