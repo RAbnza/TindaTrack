@@ -1,0 +1,628 @@
+/*
+ * The landing page: a sari-sari store that opens at the top, works through a
+ * day and closes at the bottom. The palette, awning, shelves and goods come
+ * from store.css. Without motion, everything here is the finished picture:
+ * store open, closing count on the shelf, shutter down at the end.
+ */
+.lp {
+  --lp-blue: var(--primary);
+  --lp-red: var(--store-red);
+  --lp-yellow: var(--store-yellow);
+  --lp-green: var(--store-green);
+  --lp-cream: var(--store-cream);
+  --lp-ink: var(--store-ink);
+  --lp-night: var(--store-night);
+  --lp-wood: var(--store-wood);
+  --lp-gutter: clamp(1.25rem, 4.5vw, 4.5rem);
+  /* Height of everything that stands on a shelf. */
+  --good: clamp(4.25rem, 11svh, 8.5rem);
+
+  background: var(--lp-cream);
+  color: var(--lp-ink);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.lp h1,
+.lp h2,
+.lp h3,
+.lp-brand,
+.lp-salamat {
+  font-family: var(--font-sign);
+  font-weight: 800;
+  font-stretch: 118%;
+}
+.lp h1,
+.lp h2,
+.lp-salamat {
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.lp h2 {
+  font-size: clamp(2.125rem, 4.4vw, 3.75rem);
+}
+.lp a:focus-visible,
+.lp button:focus-visible {
+  outline: 3px solid var(--lp-focus, var(--lp-ink));
+  outline-offset: 3px;
+}
+
+.lp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.5rem;
+  border: 2px solid transparent;
+  border-radius: 0.375rem;
+  font-weight: 600;
+  transition: translate 140ms, background-color 140ms;
+}
+.lp-button:active {
+  translate: 0 2px;
+}
+.lp-button-yellow {
+  background: var(--lp-yellow);
+  color: var(--lp-ink);
+}
+.lp-button-line {
+  border-color: currentColor;
+}
+.lp-button-blue {
+  background: var(--lp-blue);
+  color: #fff;
+}
+@media (hover: hover) {
+  .lp-button-yellow:hover {
+    background: #ffcb55;
+  }
+  .lp-button-line:hover {
+    background: #ffffff24;
+  }
+  .lp-button-blue:hover {
+    background: var(--primary-hover);
+  }
+}
+
+/* ---- Storefront ---------------------------------------------------------- */
+
+.lp-front {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.lp-sign {
+  --lp-focus: var(--lp-yellow);
+  background: var(--lp-blue);
+  color: #fff;
+}
+.lp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 4.5rem;
+  padding-inline: var(--lp-gutter);
+}
+.lp-brand,
+.lp-bar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+}
+.lp-bar-link {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.lp-pitch {
+  padding: clamp(0.75rem, 3svh, 2.5rem) var(--lp-gutter) clamp(1.5rem, 4svh, 3rem);
+}
+.lp h1 {
+  font-size: clamp(2.25rem, 10.4vw, 5rem);
+}
+.lp h1 span {
+  display: block;
+}
+.lp-pitch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
+  margin-top: clamp(1rem, 2.5svh, 1.75rem);
+}
+.lp-pitch-row p {
+  max-width: 34rem;
+}
+.lp-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+@media (min-width: 900px) {
+  /* Painted straight across the signboard. */
+  .lp h1 {
+    font-size: min(5.5vw, 7rem);
+    white-space: nowrap;
+  }
+  .lp h1 span {
+    display: inline;
+  }
+  .lp-pitch-row {
+    font-size: 1.1875rem;
+  }
+  .lp {
+    --good: clamp(4.25rem, 13svh, 8.5rem);
+  }
+}
+
+.lp-store {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+/* Hangs over the opening, in front of the goods. */
+.lp-store > .store-awning {
+  --stripe: clamp(2.25rem, 5vw, 4.5rem);
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  left: 0;
+}
+.lp-opening {
+  position: relative;
+  display: flex;
+  overflow: clip;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: clamp(0.75rem, 2.5svh, 2rem);
+  min-height: calc(var(--good) * 3.5);
+  background: var(--lp-night);
+}
+.lp-strips {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  padding-inline: calc(var(--lp-gutter) * 0.7);
+}
+.lp .store-sachets {
+  width: clamp(1.75rem, 3.2vw, 2.75rem);
+  transform-origin: 50% 0;
+}
+/* A gap in the middle of the strips, for the sign. */
+.lp .store-sachets:nth-child(5) {
+  margin-right: clamp(4rem, 10vw, 11rem);
+}
+@media (max-width: 899px) {
+  .lp .store-sachets:nth-child(n + 7) {
+    display: none;
+  }
+  .lp .store-sachets:nth-child(3) {
+    margin-right: 6rem;
+  }
+  .lp .store-sachets:nth-child(5) {
+    margin-right: 0;
+  }
+}
+.lp-open-sign {
+  position: absolute;
+  z-index: 2;
+  top: clamp(3.25rem, 8vw, 6.25rem);
+  left: 50%;
+  display: grid;
+  width: 6.5rem;
+  margin-left: -3.25rem;
+  font: 800 1.25rem/1 var(--font-sign);
+  text-align: center;
+}
+.lp-open-sign::before {
+  position: absolute;
+  z-index: -1;
+  bottom: 50%;
+  left: 50%;
+  width: 2px;
+  height: 7rem;
+  background: #d9c691;
+  content: '';
+}
+.lp-open-face {
+  grid-area: 1 / 1;
+  padding: 0.75rem 0;
+  border-radius: 0.25rem;
+  background: var(--lp-yellow);
+  color: var(--lp-ink);
+}
+.lp-open-face[data-face='closed'] {
+  background: var(--lp-red);
+  color: #fff;
+  transform: scaleX(0);
+}
+.lp-shutter,
+.lp-closing-shutter {
+  background: repeating-linear-gradient(#8fa0b8 0 1.375rem, #75869f 1.375rem 1.5rem);
+}
+.lp-shutter {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-bottom: 0.75rem solid #56667f;
+  transform: translateY(-101%);
+}
+.lp[data-waiting] .lp-shutter {
+  transform: none;
+}
+.lp-counter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: clamp(4.5rem, 13svh, 8rem);
+  padding-inline: var(--lp-gutter);
+  border-top: clamp(0.625rem, 1.5svh, 1rem) solid var(--lp-wood);
+  background: var(--lp-green);
+}
+.lp .store-cat {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + clamp(0.625rem, 1.5svh, 1rem) - 2px);
+  left: calc(var(--lp-gutter) * 1.4);
+  width: clamp(5.5rem, 11vw, 9.5rem);
+  overflow: visible;
+}
+.lp-notice {
+  padding: 0.5rem 0.875rem;
+  background: var(--lp-cream);
+  font-weight: 600;
+  rotate: -1.5deg;
+}
+
+/* ---- One day ------------------------------------------------------------- */
+
+.lp-stage {
+  position: relative;
+  display: flex;
+  overflow: clip;
+  align-items: flex-end;
+  justify-content: center;
+  height: 44svh;
+  background: var(--lp-night);
+}
+.lp-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lp-sun,
+.lp-moon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(3.5rem, 8vw, 7rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.lp-sun {
+  background: #ffdf70;
+  opacity: 0;
+}
+.lp-moon {
+  top: 5%;
+  left: 7%;
+  /* A crescent: the circle's own shadow, seen through a clear middle. */
+  box-shadow: inset clamp(0.75rem, 1.8vw, 1.5rem) clamp(-0.5rem, -0.8vw, -0.25rem) 0 var(--lp-cream);
+}
+.lp-bottle,
+.lp-tag {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.lp-tag {
+  transform-origin: 50% 0;
+}
+.lp-bottle[data-gone],
+.lp-hidden {
+  opacity: 0;
+}
+.lp-tag-label {
+  font-weight: 600;
+}
+.lp-receipt-text {
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.lp-steps {
+  padding-inline: var(--lp-gutter);
+}
+.lp-day-intro,
+.lp-step {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 32rem;
+}
+.lp-day-intro {
+  padding-block: 3.5rem 1rem;
+}
+.lp-day-intro p,
+.lp-step p {
+  margin-top: 1rem;
+}
+.lp-step {
+  padding-block: 2.5rem;
+}
+.lp-step .lp-time {
+  margin: 0;
+  color: var(--lp-red);
+  font: 800 clamp(3.5rem, 7vw, 6rem) / 0.95 var(--font-sign);
+  font-stretch: 62%;
+  letter-spacing: -0.01em;
+}
+.lp-step h3 {
+  margin-top: 0.75rem;
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  font-weight: 700;
+  font-stretch: 105%;
+  line-height: 1.2;
+}
+.lp-step .lp-step-count {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lp-step-count strong {
+  color: var(--lp-red);
+  font: 800 1.75rem/1 var(--font-sign);
+}
+
+@media (min-width: 900px) {
+  .lp-day {
+    display: grid;
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  }
+  .lp-stage {
+    height: 100svh;
+  }
+  .lp-day-intro,
+  .lp-step {
+    font-size: 1.1875rem;
+  }
+}
+/* The shelf stays put while the day goes by, if there's height for both. */
+@media (min-height: 560px) {
+  .lp-stage {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+  }
+  .lp-step {
+    min-height: 70svh;
+  }
+  .lp-steps {
+    padding-bottom: 12svh;
+  }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .lp-day-intro {
+    min-height: 100svh;
+    padding-block: 0;
+  }
+  .lp-step {
+    min-height: 90svh;
+  }
+  .lp-steps {
+    padding-bottom: 20svh;
+  }
+}
+
+/* ---- Demo accounts ------------------------------------------------------- */
+
+.lp-demo {
+  --lp-focus: var(--lp-yellow);
+  overflow: clip;
+  padding: clamp(4rem, 10vw, 8rem) var(--lp-gutter) clamp(3.5rem, 8vw, 6rem);
+  background: var(--lp-green);
+  color: var(--lp-cream);
+}
+.lp-demo-head {
+  max-width: 42rem;
+}
+.lp-demo-head p {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+}
+.lp-tags {
+  position: relative;
+  display: grid;
+  gap: 5rem 2rem;
+  margin-top: 3rem;
+  padding-top: 5rem;
+}
+/* The rail the tags hang from. */
+.lp-tags::before {
+  position: absolute;
+  top: 0.75rem;
+  right: calc(var(--lp-gutter) * -1);
+  left: calc(var(--lp-gutter) * -1);
+  height: 0.5rem;
+  background: var(--lp-wood);
+  content: '';
+}
+.lp-id {
+  --lp-focus: var(--lp-ink);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 27rem;
+  padding: 3rem 1.5rem 1.5rem;
+  transform-origin: 50% -4rem;
+}
+.lp-id[data-role='Staff'] {
+  --tag-top: var(--lp-yellow);
+}
+.lp-id h3 {
+  font-size: clamp(2.25rem, 4vw, 3rem);
+  line-height: 1;
+}
+.lp-id ul {
+  display: grid;
+  gap: 0.375rem;
+  margin: 1.25rem 0 auto;
+}
+.lp-id li {
+  display: flex;
+  gap: 0.625rem;
+}
+.lp-id li .app-icon {
+  margin-top: 0.25rem;
+  color: var(--lp-green);
+}
+.lp-id dl {
+  margin: 1.5rem 0 1.25rem;
+}
+.lp-credential {
+  padding-block: 0.5rem;
+  border-top: 2px dashed #2a1a1433;
+}
+.lp-credential dt {
+  font-size: 0.875rem;
+}
+.lp-credential dt::first-letter {
+  text-transform: uppercase;
+}
+.lp-credential dd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.lp-credential code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.lp-credential button {
+  flex: none;
+  min-width: 4.75rem;
+  min-height: 2.75rem;
+  border-radius: 0.375rem;
+  background: #2a1a1412;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .lp-credential button:hover {
+    background: #2a1a1424;
+  }
+}
+.lp-demo-note {
+  max-width: 40rem;
+  margin-top: 3rem;
+}
+@media (min-width: 900px) {
+  .lp-demo {
+    font-size: 1.125rem;
+  }
+  .lp-tags {
+    grid-template-columns: repeat(2, minmax(0, 27rem));
+    gap: clamp(2rem, 6vw, 6rem);
+  }
+}
+@media (min-width: 1200px) {
+  /* The words beside the tags, so both logins show at once. */
+  .lp-demo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 50rem);
+    gap: 0 4rem;
+    padding-top: 4rem;
+  }
+  .lp-demo-head {
+    padding-top: 7rem;
+  }
+  .lp-demo-note {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .lp-tags {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+    margin-top: 0;
+  }
+  .lp-tags::before {
+    left: -100vw;
+  }
+}
+
+/* ---- Closing time -------------------------------------------------------- */
+
+.lp-closing {
+  position: relative;
+  overflow: clip;
+  background: var(--lp-night);
+}
+.lp-closing-store {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.lp-closing-shutter {
+  --lp-focus: var(--lp-ink);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  min-height: min(80svh, 44rem);
+  padding: 5rem var(--lp-gutter) 7rem;
+  border-bottom: 0.75rem solid #56667f;
+  background: repeating-linear-gradient(#a9b7ca 0 1.375rem, #94a4ba 1.375rem 1.5rem);
+  text-align: center;
+}
+.lp-salamat {
+  font-size: clamp(2.75rem, 10vw, 8.5rem);
+}
+.lp-salamat span {
+  display: block;
+  color: #9c1f1a;
+}
+.lp-credits {
+  position: absolute;
+  right: var(--lp-gutter);
+  bottom: 1rem;
+  left: var(--lp-gutter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 2rem;
+  font-size: 0.9375rem;
+}
+.lp-credits a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (max-width: 639px) {
+  .lp-credits {
+    justify-content: center;
+  }
+}

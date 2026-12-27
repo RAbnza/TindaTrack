@@ -157,7 +157,7 @@ export function ToastProvider({
       <div
         aria-live="polite"
         aria-relevant="additions"
-        className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm"
+        className="toasts pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm"
       >
         {toasts.map(
           (toast) => (
@@ -172,7 +172,7 @@ export function ToastProvider({
                   : 'status'
               }
               className={[
-                'ui-toast pointer-events-auto flex w-full items-start justify-between gap-3 rounded-xl border p-4',
+                'ui-toast pointer-events-auto flex w-full items-start justify-between gap-3 rounded-[var(--radius-card)] border p-4',
                 variantClasses[
                   toast.variant
                 ],
@@ -193,7 +193,7 @@ export function ToastProvider({
                     toast.id,
                   )
                 }
-                className="flex size-11 shrink-0 items-center justify-center rounded-xl text-xl leading-none opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+                className="flex size-11 shrink-0 items-center justify-center rounded-md text-xl leading-none opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
               >
                 ×
               </button>

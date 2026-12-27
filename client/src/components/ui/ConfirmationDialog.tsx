@@ -8,7 +8,6 @@ import {
 import {
   Button,
 } from './Button'
-import { IconTile } from './IconTile'
 
 type ConfirmationDialogVariant =
   | 'primary'
@@ -124,13 +123,12 @@ export function ConfirmationDialog({
           onCancel()
         }
       }}
-      className="ui-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-0 text-card-foreground backdrop:bg-foreground/30"
+      className="ui-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[var(--radius-card)] border border-border bg-card p-0 text-card-foreground backdrop:bg-foreground/50"
     >
       <div className="p-5 sm:p-6">
-        <IconTile icon={variant === 'danger' ? 'warning' : 'info'} tone={variant === 'danger' ? 'danger' : 'primary'} className="mb-4" />
         <h2
           id={titleId}
-          className="text-lg font-semibold tracking-tight text-foreground"
+          className="sign text-2xl"
         >
           {title}
         </h2>

@@ -1,401 +1,309 @@
-import { TransactionWorkspace } from '../components/workspace/TransactionWorkspace'
-import { TransactionSummary } from '../components/workspace/TransactionSummary'
-import { ProductBrowser } from '../components/workspace/ProductBrowser'
-import { SelectedItems } from '../components/workspace/SelectedItems'
-import {
-  useTransactionCatalog,
-  type TransactionProductsProps,
-} from '../features/workspace/useTransactionCatalog'
-import { FormField } from '../components/ui/Field'
-import { QuantityControl } from '../components/ui/QuantityControl'
-import { useMemo, useState } from 'react'
-
+import { useState } from 'react'
 import { ApiError } from '../api/api'
-
 import { createStockAdjustment } from '../api/stock-adjustments.api'
-
-import { PageContainer } from '../components/layout/PageContainer'
-
-import { Button, Card, ConfirmationDialog, PageHeader, useToast } from '../components/ui'
+import { refreshSelection } from '../api/workspace.api'
 import { AppIcon } from '../components/AppIcon'
+import { ProductDrawing } from '../components/store/ProductDrawing'
+import {
+  Button,
+  ConfirmationDialog,
+  PageHeader,
+  useToast,
+} from '../components/ui'
+import { FormField, Input } from '../components/ui/Field'
+import { QuantityControl } from '../components/ui/QuantityControl'
+import { Workbench } from '../components/workspace/Workbench'
+import {
+  correctionDelta,
+  correctionKinds,
+  correctionReason,
+  emptyCorrection,
+  type Correction,
+} from '../features/inventory/correction'
+import { ProductPicker } from '../features/inventory/ProductPicker'
+import type { ProductsState } from '../features/inventory/useProducts'
+import { useLinkedProducts } from '../features/workspace/useLinkedProducts'
 
-import type { AdjustmentType } from '../types/stock-adjustment'
-
-export function AdjustStockPage(supplied: TransactionProductsProps) {
+export function AdjustStockPage(state: ProductsState) {
+  const { products, isLoading, error: productsError, reload } = state
   const { showToast } = useToast()
+  const [linkedId] = useLinkedProducts()
+  const [productId, setProductId] = useState<number | null>(linkedId ?? null)
+  const [correction, setCorrection] = useState(emptyCorrection)
+  const [sheetOpen, setSheetOpen] = useState(linkedId !== undefined)
+  const [confirming, setConfirming] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
 
-  const [adjustmentType, setAdjustmentType] = useState<AdjustmentType>('ADD')
+  const product = products.find((item) => item.id === productId && item.active)
+  const stock = product?.currentStock ?? 0
+  const { kind } = correction
+  const delta = correctionDelta(correction, stock)
+  const after = delta === null ? null : stock + delta
+  const reason = correctionReason(correction)
 
-  const [selectedProductId, setSelectedProductId] = useState<number | null>(null)
-
-  const [quantity, setQuantity] = useState(1)
-
-  const [reason, setReason] = useState('')
-
-  const [submissionError, setSubmissionError] = useState<string | null>(null)
-
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const [reductionDialogOpen, setReductionDialogOpen] = useState(false)
-
-  const catalog = useTransactionCatalog(
-    supplied,
-    selectedProductId === null ? [] : [selectedProductId],
-  )
-  const { products, isProductsLoading, productsError, reloadProducts } = catalog
-  const setSearch = (search: string) => catalog.updateQuery({ search })
-
-  const selectedProduct = useMemo(
-    () => products.find((product) => product.id === selectedProductId) ?? null,
-    [products, selectedProductId],
-  )
-
-  const trimmedReason = reason.trim()
-
-  const exceedsDisplayedStock =
-    adjustmentType === 'REMOVE' &&
-    selectedProduct !== null &&
-    quantity > selectedProduct.currentStock
-
-  const canSubmit =
-    selectedProduct !== null &&
-    quantity >= 1 &&
-    Number.isInteger(quantity) &&
-    trimmedReason.length > 0 &&
-    !exceedsDisplayedStock &&
-    !isProductsLoading &&
-    !productsError &&
-    !isSubmitting
-
-  function clearError() {
-    setSubmissionError(null)
+  function change(next: Partial<Correction>) {
+    setCorrection((current) => ({ ...current, ...next }))
+    setError(null)
   }
 
-  function handleAdjustmentTypeChange(type: AdjustmentType) {
-    setAdjustmentType(type)
-    setQuantity(1)
-    setReductionDialogOpen(false)
-    clearError()
+  function choose(id: number) {
+    if (id !== productId) setCorrection(emptyCorrection)
+    setProductId(id)
+    setError(null)
+    setSheetOpen(true)
   }
 
-  function handleSelectProduct(productId: number) {
-    catalog.retainProduct(productId)
-    setSelectedProductId(productId)
-
-    setQuantity(1)
-    setReductionDialogOpen(false)
-    clearError()
+  function problem(): string | null {
+    if (kind === null) return 'Choose what happened first.'
+    if (delta === null)
+      return kind === 'COUNTED'
+        ? 'Type how many are really on the shelf.'
+        : 'Type how many, as a whole number.'
+    if (delta === 0) return 'The count matches, so there is nothing to correct.'
+    if (stock + delta < 0) return `There are only ${stock} on record.`
+    if (!reason) return 'Write down what happened.'
+    return null
   }
 
-  function handleDecrease() {
-    setQuantity((current) => Math.max(1, current - 1))
-
-    clearError()
+  async function review() {
+    if (!product || isSaving) return
+    const wrong = problem()
+    setError(wrong)
+    if (wrong) return
+    if (kind === 'COUNTED') {
+      // A count only makes sense against today's record, so make sure nothing
+      // was sold or delivered since this page loaded.
+      setIsSaving(true)
+      try {
+        const [current] = await refreshSelection([product.id])
+        if (current?.currentStock !== stock) {
+          setError(
+            'Something was sold or delivered while you were counting. The record is updated, so count again.',
+          )
+          await reload()
+          return
+        }
+      } catch {
+        setError('Couldn’t check the latest stock. Try again.')
+        return
+      } finally {
+        setIsSaving(false)
+      }
+    }
+    if (delta !== null && delta < 0) setConfirming(true)
+    else await save()
   }
 
-  function handleIncrease() {
-    setQuantity((current) => current + 1)
-
-    clearError()
-  }
-
-  function validateAdjustment(): boolean {
-    if (!selectedProduct || !selectedProduct.active) {
-      setSubmissionError('Choose a product before recording an adjustment.')
-
-      return false
-    }
-
-    if (!Number.isInteger(quantity) || quantity < 1) {
-      setSubmissionError('Quantity must be at least 1.')
-
-      return false
-    }
-
-    if (!trimmedReason) {
-      setSubmissionError('Enter a reason for this adjustment.')
-
-      return false
-    }
-
-    if (adjustmentType === 'REMOVE' && quantity > selectedProduct.currentStock) {
-      setSubmissionError('Remove quantity cannot exceed the currently displayed stock.')
-
-      return false
-    }
-
-    setSubmissionError(null)
-
-    return true
-  }
-
-  function handleRecordClick() {
-    if (!validateAdjustment()) {
-      return
-    }
-
-    if (adjustmentType === 'REMOVE') {
-      setReductionDialogOpen(true)
-
-      return
-    }
-
-    void recordAdjustment()
-  }
-
-  async function recordAdjustment() {
-    if (isSubmitting || !selectedProduct) {
-      return
-    }
-
-    if (!validateAdjustment()) {
-      setReductionDialogOpen(false)
-
-      return
-    }
-
-    const quantityDelta = adjustmentType === 'ADD' ? quantity : -quantity
-
-    setSubmissionError(null)
-    setIsSubmitting(true)
-
+  async function save() {
+    if (!product || !delta || isSaving) return
+    setError(null)
+    setIsSaving(true)
     try {
       await createStockAdjustment({
-        productId: selectedProduct.id,
-
-        quantityDelta,
-
-        reason: trimmedReason,
+        productId: product.id,
+        quantityDelta: delta,
+        reason,
       })
-
-      setReductionDialogOpen(false)
-
-      /*
-       * Clear only after the server
-       * confirms the adjustment.
-       */
-      setSelectedProductId(null)
-      setQuantity(1)
-      setReason('')
-      setSearch('')
-      setAdjustmentType('ADD')
-
-      await reloadProducts()
-
       showToast({
         variant: 'success',
-
-        message: 'Stock adjustment recorded.',
+        message: `Correction saved. ${product.name}: ${stock} → ${stock + delta}.`,
       })
-    } catch (error) {
-      /*
-       * Preserve the current adjustment
-       * when submission fails.
-       */
-      if (error instanceof ApiError) {
-        setSubmissionError(error.message)
-
-        /*
-         * The displayed stock may now
-         * be stale, especially for a
-         * reduction rejected by the
-         * server.
-         */
-        if (error.status === 400) {
-          await reloadProducts()
-        }
-
-        return
-      }
-
-      setSubmissionError('Unable to record the stock adjustment. Please try again.')
+      setProductId(null)
+      setCorrection(emptyCorrection)
+      setSheetOpen(false)
+      await reload()
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'The correction wasn’t saved. Check your connection and try again.',
+      )
+      if (cause instanceof ApiError && cause.status === 400) await reload()
     } finally {
-      setIsSubmitting(false)
+      setConfirming(false)
+      setIsSaving(false)
     }
   }
 
-  return (
-    <PageContainer>
-      <PageHeader
-        icon="adjustment"
-        title="Adjust Stock"
-        description="Record a traceable correction for one product. Use receiving or sales for normal transactions."
-      />
-      <TransactionWorkspace
-        busy={isSubmitting}
-        count={selectedProduct ? 1 : 0}
-        setup={
-          <Card className="workflow-setup">
-            <div>
-              <p className="mb-2 text-ui font-medium">Direction</p>
-              <div className="flex gap-2">
-                <Button
-                  variant={adjustmentType === 'ADD' ? 'primary' : 'secondary'}
-                  aria-pressed={adjustmentType === 'ADD'}
-                  onClick={() => handleAdjustmentTypeChange('ADD')}
-                >
-                  Add Stock
-                </Button>
-                <Button
-                  variant={adjustmentType === 'REMOVE' ? 'danger' : 'secondary'}
-                  aria-pressed={adjustmentType === 'REMOVE'}
-                  onClick={() => handleAdjustmentTypeChange('REMOVE')}
-                >
-                  Remove Stock
-                </Button>
-              </div>
-            </div>
-            <FormField id="adjustment-reason" label="Reason">
-              <textarea
-                id="adjustment-reason"
-                rows={2}
-                className="field-control resize-y"
-                value={reason}
-                onChange={(e) => {
-                  setReason(e.target.value)
-                  clearError()
-                }}
-                placeholder="Inventory count correction, damaged items..."
-              />
-            </FormField>
-          </Card>
-        }
-        browser={
-          <ProductBrowser
-            catalog={catalog}
-            selectedIds={new Set(selectedProductId === null ? [] : [selectedProductId])}
-            onAdd={handleSelectProduct}
-            mode="adjustment"
-          />
-        }
-        items={
-          <SelectedItems
-            items={selectedProduct ? [selectedProduct] : []}
-            renderItem={(product) => (
-              <article className="selected-item-row" key={product.id}>
-                <h3 className="font-semibold">{product.name}</h3>
-                <p className="text-caption text-muted-foreground">
-                  {product.sku} · {product.currentStock} currently in stock
-                </p>
-                <div className="selected-item-fields">
-                  <QuantityControl
-                    label="adjustment quantity"
-                    value={quantity}
-                    onDecrease={handleDecrease}
-                    onIncrease={handleIncrease}
-                    max={adjustmentType === 'REMOVE' ? product.currentStock : undefined}
-                    onChange={(value) => {
-                      setQuantity(value)
-                      clearError()
-                    }}
-                  />
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setSelectedProductId(null)
-                      clearError()
-                    }}
-                  >
-                    Remove
-                  </Button>
-                </div>
-                {(!Number.isInteger(quantity) ||
-                  quantity < 1 ||
-                  exceedsDisplayedStock) && (
-                  <p role="alert" className="mt-2 text-destructive">
-                    Enter a positive whole quantity within available stock.
-                  </p>
-                )}
-              </article>
-            )}
-          />
-        }
-        summary={
-          <TransactionSummary
-            title="Adjustment summary"
-            count={selectedProduct ? 1 : 0}
-            quantity={selectedProduct ? quantity : 0}
-            total={
-              selectedProduct
-                ? `${adjustmentType === 'ADD' ? '+' : '−'}${quantity} units`
-                : undefined
-            }
-            totalLabel="Inventory change"
-            issues={
-              <>
-                {productsError && (
-                  <p role="alert" className="text-destructive">
-                    {productsError}
-                  </p>
-                )}
-                {submissionError && (
-                  <p role="alert" className="text-destructive">
-                    {submissionError}
-                  </p>
-                )}
-                {!selectedProduct
-                  ? 'Choose a product to continue.'
-                  : !trimmedReason
-                    ? 'Enter a reason for this correction.'
-                    : !Number.isInteger(quantity) || quantity < 1
-                      ? 'Enter a positive whole quantity in Selected items.'
-                      : exceedsDisplayedStock
-                        ? 'Remove quantity exceeds available stock.'
-                        : adjustmentType === 'REMOVE'
-                          ? 'Stock reductions require confirmation.'
-                          : 'Ready to record this correction.'}
-              </>
-            }
-            action={
+  const panel = !product ? (
+    <p className="till-empty">
+      {isLoading ? 'Loading...' : 'Tap the product that needs correcting.'}
+    </p>
+  ) : (
+    <fieldset className="till-panel" disabled={isSaving}>
+      <div className="till-body">
+        <div className="correction-product">
+          <ProductDrawing product={product} />
+          <div className="min-w-0 flex-1">
+            <h3 className="font-semibold wrap-break-words">{product.name}</h3>
+            <p className="text-caption text-muted-foreground">{product.sku}</p>
+          </div>
+          <p className="text-right text-caption text-muted-foreground">
+            <strong className="sign block text-3xl leading-none text-foreground">
+              {stock}
+            </strong>
+            on record
+          </p>
+        </div>
+
+        <fieldset className="min-w-0">
+          <legend className="mb-2 text-ui font-medium">What happened?</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {correctionKinds.map(({ value, label }) => (
               <Button
-                variant={adjustmentType === 'REMOVE' ? 'danger' : 'primary'}
-                className="w-full"
-                disabled={!canSubmit}
-                loading={isSubmitting}
-                onClick={handleRecordClick}
+                key={value}
+                variant={kind === value ? 'primary' : 'secondary'}
+                aria-pressed={kind === value}
+                onClick={() => change({ kind: value })}
               >
-                {!isSubmitting && <AppIcon name="adjustment" />}
-                {isSubmitting ? 'Recording adjustment...' : 'Record Adjustment'}
+                {label}
               </Button>
-            }
+            ))}
+          </div>
+        </fieldset>
+
+        {kind === 'COUNTED' && (
+          <FormField id="counted" label="How many are really on the shelf?">
+            <Input
+              id="counted"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step={1}
+              autoFocus
+              value={correction.counted}
+              onChange={(event) => change({ counted: event.target.value })}
+              className="count-input sign"
+            />
+          </FormField>
+        )}
+        {kind === 'OTHER' && (
+          <div
+            className="grid grid-cols-2 gap-2"
+            role="group"
+            aria-label="Take away or add"
           >
-            <dl className="summary-facts">
-              <div>
-                <dt>Product</dt>
-                <dd>{selectedProduct?.name ?? 'Not selected'}</dd>
-              </div>
-              <div>
-                <dt>Resulting stock</dt>
-                <dd>
-                  {selectedProduct
-                    ? selectedProduct.currentStock +
-                      (adjustmentType === 'ADD' ? quantity : -quantity)
-                    : '—'}
-                </dd>
-              </div>
-              <div>
-                <dt>Reason</dt>
-                <dd>{trimmedReason || 'Not entered'}</dd>
-              </div>
-            </dl>
-          </TransactionSummary>
+            {[false, true].map((adding) => (
+              <Button
+                key={String(adding)}
+                variant={correction.adding === adding ? 'primary' : 'secondary'}
+                aria-pressed={correction.adding === adding}
+                onClick={() => change({ adding })}
+              >
+                {adding ? 'Add stock' : 'Take away'}
+              </Button>
+            ))}
+          </div>
+        )}
+        {kind !== null && kind !== 'COUNTED' && (
+          <div>
+            <p className="mb-2 text-ui font-medium">How many?</p>
+            <QuantityControl
+              label="How many"
+              value={correction.quantity}
+              max={correction.adding && kind === 'OTHER' ? undefined : stock}
+              onChange={(quantity) => change({ quantity })}
+            />
+          </div>
+        )}
+        {kind !== null && (
+          <FormField
+            id="correction-note"
+            label={kind === 'OTHER' ? 'What happened?' : 'Note (optional)'}
+          >
+            <textarea
+              id="correction-note"
+              rows={2}
+              className="field-control resize-y"
+              value={correction.note}
+              onChange={(event) => change({ note: event.target.value })}
+            />
+          </FormField>
+        )}
+      </div>
+
+      <div className="till-foot">
+        {delta !== null && after !== null && (
+          <p className="correction-answer" role="status">
+            {delta === 0 ? (
+              'The count matches. Nothing to correct.'
+            ) : (
+              <>
+                <strong className="sign">
+                  {stock} → {after}
+                </strong>
+                <span>
+                  {Math.abs(delta)} {delta < 0 ? 'fewer' : 'more'}
+                </span>
+              </>
+            )}
+          </p>
+        )}
+        {(error || productsError) && (
+          <p role="alert" className="till-error">
+            {error ?? productsError}
+          </p>
+        )}
+        <Button
+          className="till-submit"
+          disabled={isLoading || productsError !== null}
+          loading={isSaving}
+          onClick={() => void review()}
+        >
+          {isSaving ? 'Saving...' : 'Save correction'}
+        </Button>
+      </div>
+    </fieldset>
+  )
+
+  return (
+    <>
+      <Workbench
+        panelTitle="Correction"
+        panel={panel}
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        bar={
+          product ? (
+            <>
+              <span className="truncate">{product.name}</span>
+              <strong className="sign">{stock}</strong>
+              <span className="till-bar-go">
+                Correct <AppIcon name="arrow-right" />
+              </span>
+            </>
+          ) : (
+            <span>Tap the product that needs correcting</span>
+          )
         }
-      />
+      >
+        <PageHeader
+          title="Correct Stock"
+          description="For when the shelf and the record don’t match. Every correction is saved with its reason."
+        />
+        <ProductPicker
+          {...state}
+          mode="choose"
+          disabled={isSaving}
+          picked={new Map(productId === null ? [] : [[productId, 1]])}
+          onPick={(picked) => choose(picked.id)}
+        />
+      </Workbench>
       <ConfirmationDialog
-        open={reductionDialogOpen}
-        title="Confirm stock reduction?"
+        open={confirming}
+        title="Take these off the record?"
         description={
-          selectedProduct
-            ? `This will reduce recorded inventory for ${selectedProduct.name} by ${quantity} ${quantity === 1 ? 'unit' : 'units'}. Reason: ${trimmedReason}`
-            : 'Confirm this stock reduction.'
+          product && after !== null
+            ? `${product.name} goes from ${stock} to ${after}. Reason: ${reason}.`
+            : ''
         }
-        confirmLabel="Record adjustment"
-        cancelLabel="Cancel"
-        variant="danger"
-        loading={isSubmitting}
-        onConfirm={() => void recordAdjustment()}
-        onCancel={() => setReductionDialogOpen(false)}
+        confirmLabel="Yes, save it"
+        cancelLabel="Go back"
+        loading={isSaving}
+        onConfirm={() => void save()}
+        onCancel={() => setConfirming(false)}
       />
-    </PageContainer>
+    </>
   )
 }

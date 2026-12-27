@@ -2,26 +2,23 @@
 
 ## Interaction model
 
-New Sale and Receive Stock separate **Browse products** from **Selected items** through shared view buttons. Browsing offers name/SKU search, category text filtering, and name/SKU sorting. A selected catalog row displays Selected and cannot add duplicates; out-of-stock products cannot be added to a sale.
+New Sale, Receive Stock and Correct Stock show products as tiles beside a till. Picking a product puts it straight in the till, where its quantity, cost and remove button are always at hand. Search and category buttons filter the tiles at once and never change what is in the till. Products with none left can't be added to a sale. The layout is described in [ui-workspace.md](ui-workspace.md#products-and-the-till).
 
-The selected workspace uses compact editable rows with direct whole-quantity entry, increment/decrement, removal, and receiving unit cost. Ten rows display by default, with 25/50 options and a bounded scrolling region. Local item pagination affects presentation only: totals, validation, and submission include every selected item, including items on other pages. Item page boundaries clamp after removal.
+The till isn't paged: totals, validation and submission always cover every line.
 
-Adjust Stock keeps the API's single-product model. Direction/reason remain compact and visible. A product's quantity and projected resulting stock appear in the selected workspace and summary. Reductions still require the existing confirmation dialog.
-
-On desktop the summary uses the AppShell's existing right panel, independently of the bounded product/item workspace. On smaller viewports it is a compact sticky card near the top, with expandable metadata and an accessible final action. This avoids squeezing another column into the center or burying checkout beneath a large cart.
+Correct Stock keeps the API's single-product model. A new count is compared with the latest stock from the server just before saving, so a sale made in the meantime isn't lost. Reductions still require the confirmation dialog.
 
 ## Read architecture
 
 | Dataset | Pagination | Reason |
 | --- | --- | --- |
-| Live transaction catalog | API/database, 10 by default | Catalogs can grow; fetch only a page and aggregate stock only for its product IDs |
-| Selected transaction items | Client, 10 by default | The transaction draft is already local and must submit/validate all selected rows |
+| Products (Products, selling, receiving, corrections, dashboard) | None, full active list | One small store; category buttons and instant search need the whole list |
 | Audit history | API/database, 25 by default | Unbounded growing evidence |
 | Stock movements | API/database, 25 by default | Unbounded growing inventory ledger |
 | Daily sales | API/database, 25 by default | Busy days can contain many transactions; aggregates cover the entire day |
 | Explicit daily CSV/print | Full-day read on demand | Preserve complete historical exports; normal page visits do not load the whole day |
 
-Authenticated layout no longer fetches the full catalog globally. Inventory and Product Management continue to use their existing full read locally; transaction/history routes use paginated endpoints. Injected transaction catalogs remain supported for embeddings and existing component tests and are bounded through local paging.
+Pages that show products read `GET /api/products` when they open. History pages use paginated endpoints. If a store ever has thousands of products, the tiles should move back to `GET /api/products/browse`, which the server still supports but the app no longer calls.
 
 The new endpoints are additive, leaving existing public array/report contracts intact:
 
@@ -39,7 +36,7 @@ The index migration `20261002090000_workspace_pagination_indexes` supports activ
 
 ## State and correctness
 
-Search/filter requests are debounced by 200ms and superseded requests are aborted; late responses are ignored. Product snapshots retained in the draft survive page/filter changes. Explicit refresh uses bounded selected-ID batches instead of fetching the entire catalog or one request per line.
+Search/filter requests are debounced by 200ms and superseded requests are aborted; late responses are ignored. These requests apply to the history pages. Product search runs in the browser. `GET /api/products/selection` reads the latest stock of one product just before a counted correction is saved.
 
 Mutation payloads and server calculations remain authoritative. Sale requests contain only product IDs, quantities, and payment method. Receipt requests keep supplier/reference/quantity/unit-cost values. Adjustment requests keep product/quantity delta/reason. Failed mutations preserve the draft. A failed stock refresh blocks submission and exposes retry. Editing is disabled while a transaction submits.
 
@@ -47,8 +44,8 @@ Daily report pagination does not change its count/total. Print and CSV explicitl
 
 ## Shared patterns and verification
 
-Components: TransactionWorkspace, TransactionSummary, ProductBrowser, SelectedItems, HistoryFilters, Pagination, DataTable, Input/Select/FormField, QuantityControl, and card surface variants. Audit evidence is extracted into AuditMetadataView, including its defensive fallback for unknown metadata.
+Components: Workbench, TillLines, ProductPicker, ProductFilters, ChartCard, ColumnChart, HistoryFilters, Pagination, DataTable, Input/Select/FormField, QuantityControl, and card surface variants. Audit evidence is extracted into AuditMetadataView, including its defensive fallback for unknown metadata.
 
-Tests cover the existing three transaction mutations/confirmation, a 50-item cart with off-page validation, catalog selection persistence, rejected-sale stock refresh, server catalog/history pages with 120–135 records, date boundaries, stable ordering, historical prices, role restrictions, and complete-day export/print versus paged screen rows.
+Tests cover the existing three transaction mutations/confirmation, change, unfinished work kept after leaving a page, products picked from a link, rejected-sale stock refresh, server catalog/history pages with 120–135 records, date boundaries, stable ordering, historical prices, role restrictions, and complete-day export/print versus paged screen rows.
 
-Manual review should cover mobile/tablet sticky-summary height, keyboard navigation/quantity editing, table horizontal scrolling, long references, native print layout, and panel relocation on resize. The local browser was actively in use during automation, so input-based responsive review was not forced.
+Manual review should cover the phone till sheet, keyboard use and quantity editing, table horizontal scrolling, long references, the native print layout, and resizing across 1024px.

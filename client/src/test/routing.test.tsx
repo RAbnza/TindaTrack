@@ -116,12 +116,12 @@ vi.mock(
 )
 
 vi.mock(
-  '../pages/InventoryPage',
+  '../pages/ProductsPage',
   () => ({
-    InventoryPage:
+    ProductsPage:
       () => (
         <h1>
-          Inventory test page
+          Products test page
         </h1>
       ),
   }),
@@ -202,9 +202,25 @@ describe(
             'heading',
             {
               name:
-                /keep inventory accurate/i,
+                /know what’s on the shelf/i,
             },
           ),
+        ).toBeInTheDocument()
+      },
+    )
+
+    it.each([
+      ['is still loading', { setupRequired: null, isLoading: true, error: null }],
+      ['has failed', { setupRequired: null, isLoading: false, error: 'Offline' }],
+    ])(
+      'shows the landing page to a logged-out visitor while the setup check %s',
+      (_, setup) => {
+        Object.assign(mocks.setup, setup)
+
+        renderApp('/')
+
+        expect(
+          screen.getByRole('heading', { name: /know what’s on the shelf/i }),
         ).toBeInTheDocument()
       },
     )
@@ -221,7 +237,7 @@ describe(
             'heading',
             {
               name:
-                /store operations.*without the guesswork/i,
+                /^sign in$/i,
             },
           ),
         ).toBeInTheDocument()
@@ -289,11 +305,24 @@ describe(
             'heading',
             {
               name:
-                'Inventory test page',
+                'Products test page',
             },
           ),
         ).toBeInTheDocument()
       },
     )
+
+    it.each([
+      ['/inventory', 'STAFF'],
+      ['/products', 'STAFF'],
+      ['/inventory', 'OWNER'],
+    ] as const)('opens the one products page at %s for %s', async (route, role) => {
+      mocks.auth.user = { id: 2, name: 'Alex', email: 'alex@test.local', role }
+      mocks.auth.isAuthenticated = true
+      renderApp(route)
+      expect(
+        await screen.findByRole('heading', { name: 'Products test page' }),
+      ).toBeInTheDocument()
+    })
   },
 )

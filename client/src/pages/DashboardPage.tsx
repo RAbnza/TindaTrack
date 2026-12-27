@@ -1,151 +1,91 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { AppIcon, type AppIconName } from '../components/AppIcon'
-
 import { useAuth } from '../auth/useAuth'
+import { AppIcon } from '../components/AppIcon'
+import { ColumnChart } from '../components/charts/ColumnChart'
 import { PageContainer } from '../components/layout/PageContainer'
-import { useWorkspaceInspector } from '../components/layout/useWorkspaceInspector'
 import {
-  Badge,
+  Button,
   Card,
   EmptyState,
   ErrorState,
-  IconTile,
   LoadingState,
   PageHeader,
 } from '../components/ui'
+import {
+  dayName,
+  needsRestocking,
+  piecesSold,
+} from '../features/dashboard/insights'
+import {
+  BestSellers,
+  BusyHours,
+  LatestSales,
+  PaymentSplit,
+} from '../features/dashboard/SalesCharts'
+import { StockByCategory, StockCheck } from '../features/dashboard/StockCharts'
 import { useDashboard } from '../features/dashboard/useDashboard'
+import { useSalesInsights } from '../features/dashboard/useSalesInsights'
+import { useProducts } from '../features/inventory/useProducts'
+import { count, peso } from '../features/workspace/format'
 
-const pesoFormatter = new Intl.NumberFormat('en-PH', {
-  style: 'currency',
-  currency: 'PHP',
+// The store's day, whatever the time zone of the person looking.
+const dayFormatter = new Intl.DateTimeFormat('en-PH', {
+  timeZone: 'Asia/Manila',
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+})
+const hourFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Manila',
+  hour: '2-digit',
+  hourCycle: 'h23',
 })
 
 function getGreeting(): string {
-  const hour = new Date().getHours()
+  const hour = Number(hourFormatter.format(new Date()))
   if (hour < 12) return 'Good morning'
   if (hour < 18) return 'Good afternoon'
   return 'Good evening'
 }
 
-type MetricCardProps = {
-  label: string
-  value: string | number
-  description: string
-  primary?: boolean
-  tone?: 'neutral' | 'warning' | 'danger'
-  icon: AppIconName
-}
-
-function MetricCard({
-  label,
-  value,
-  description,
-  icon,
-  primary = false,
-  tone = 'neutral',
-}: MetricCardProps) {
-  const valueColor =
-    tone === 'warning'
-      ? 'text-warning'
-      : tone === 'danger'
-        ? 'text-destructive'
-        : primary
-          ? 'text-accent-foreground'
-          : 'text-foreground'
-
+function Tag({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Card
-      surface={primary ? 'accent' : 'default'}
-      className={[
-        'dashboard-metric min-w-0 p-4 sm:p-5',
-        primary ? 'dashboard-metric-primary sm:p-6' : '',
-      ].join(' ')}
-    >
-      <div className="metric-topline">
-        <h2 className="text-ui font-medium text-secondary-foreground">
-          {label}
-        </h2>
-        <IconTile
-          icon={icon}
-          tone={tone === 'neutral' ? (primary ? 'primary' : 'info') : tone}
-        />
-      </div>
-      <p
-        className={[
-          'mt-3 wrap-break-words font-semibold tracking-tight tabular-nums',
-          primary ? 'text-metric-primary' : 'text-metric',
-          valueColor,
-        ].join(' ')}
-      >
-        {value}
-      </p>
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">
-        {description}
-      </p>
-    </Card>
-  )
-}
-
-type QuickLinkProps = {
-  to: string
-  children: string
-  primary?: boolean
-  icon: AppIconName
-}
-
-function QuickLink({ to, children, icon, primary = false }: QuickLinkProps) {
-  return (
-    <Link
-      to={to}
-      className={[
-        'quick-action flex min-h-12 items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium',
-        'transition-colors motion-reduce:transition-none',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-        primary
-          ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
-          : 'border border-border bg-card text-secondary-foreground hover:bg-secondary',
-      ].join(' ')}
-    >
-      <AppIcon name={icon} />
-      {children}
-      <AppIcon name="arrow-right" className="action-arrow size-4" />
-    </Link>
+    <div className="price-tag">
+      <dt>{label}</dt>
+      <dd className="sign">{children}</dd>
+    </div>
   )
 }
 
 export function DashboardPage() {
   const { user } = useAuth()
   const { dashboard, isLoading, error, reload } = useDashboard()
-  const { selectedProduct, selectProduct } = useWorkspaceInspector()
-  const pageHeader = (
+  const { products } = useProducts()
+  const isOwner = dashboard?.role === 'OWNER'
+  const { insights, failed, retry } = useSalesInsights(
+    isOwner ? dashboard.date : null,
+  )
+
+  const header = (
     <PageHeader
-      icon="dashboard"
       title="Dashboard"
-      description="Today's store overview"
-      actions={
-        <Badge variant="primary">
-          <AppIcon name="calendar" className="size-3.5" />
-          Today
-        </Badge>
-      }
+      description={`${getGreeting()}${user ? `, ${user.name}` : ''}. It’s ${dayFormatter.format(new Date())}.`}
     />
   )
 
   if (isLoading) {
     return (
       <PageContainer>
-        {pageHeader}
-        <Card className="mt-6 rounded-lg border-border/60">
-          <LoadingState label="Loading dashboard..." />
-        </Card>
+        {header}
+        <LoadingState label="Loading dashboard..." />
       </PageContainer>
     )
   }
-
   if (error || !dashboard) {
     return (
       <PageContainer>
-        {pageHeader}
+        {header}
         <div className="mt-6">
           <ErrorState
             message={error ?? 'Unable to load dashboard.'}
@@ -156,191 +96,159 @@ export function DashboardPage() {
     )
   }
 
+  const { metrics } = dashboard
+  // The dashboard lists five at most. The product list has them all, and their
+  // categories, once it arrives.
+  const low =
+    products.length > 0 ? needsRestocking(products) : dashboard.lowStockProducts
+  const stockCheck = (
+    <StockCheck
+      low={low}
+      lowCount={metrics.lowStockCount}
+      outCount={metrics.outOfStockCount}
+      total={metrics.activeProductCount}
+    />
+  )
+  const saleButton = (
+    <Link to="/sales/new" className="button-yellow">
+      <AppIcon name="sale" />
+      Start a sale
+    </Link>
+  )
+
+  if (dashboard.role === 'STAFF') {
+    return (
+      <PageContainer>
+        {header}
+        <section aria-label="Your day" className="dash-board">
+          <div className="dash-sign">
+            <div>
+              <h2>Sales you’ve recorded today</h2>
+              <p className="dash-total sign">{dashboard.metrics.mySalesCount}</p>
+            </div>
+            <div className="dash-sign-actions">
+              {saleButton}
+              <Link to="/receiving" className="button-outline">
+                <AppIcon name="receiving" />
+                Receive stock
+              </Link>
+            </div>
+          </div>
+          <dl className="price-tags">
+            <Tag label="Products">{metrics.activeProductCount}</Tag>
+            <Tag label="Low stock">
+              {metrics.lowStockCount - metrics.outOfStockCount}
+            </Tag>
+            <Tag label="None left">{metrics.outOfStockCount}</Tag>
+          </dl>
+        </section>
+        <div className="dash-grid">
+          {stockCheck}
+          {products.length > 0 && <StockByCategory products={products} />}
+        </div>
+      </PageContainer>
+    )
+  }
+
+  const { salesCount, totalSalesAmount, activeStaffCount } = dashboard.metrics
+  const todayTotal = Number(totalSalesAmount)
+  const yesterday = insights?.earlier.at(-1)
+  const hasSales = insights !== null && insights.today.sales.length > 0
+  const week = insights && [
+    ...insights.earlier,
+    { date: dashboard.date, total: todayTotal, count: salesCount },
+  ]
+
   return (
     <PageContainer>
-      {pageHeader}
-      <p className="dashboard-welcome wrap-break-words text-sm text-muted-foreground">
-        {getGreeting()}
-        {user ? ', ' + user.name : ''}. Here's how your store is doing today.
-      </p>
-
-      <section
-        aria-label="Store metrics"
-        className="mt-6 space-y-3 sm:space-y-4"
-      >
-        {dashboard.role === 'OWNER' ? (
-          <div className="dashboard-metrics-primary">
-            <MetricCard
-              primary
-              icon="reports"
-              label="Today's sales"
-              value={pesoFormatter.format(
-                Number(dashboard.metrics.totalSalesAmount),
-              )}
-              description="Total sales recorded today"
-            />
-            <MetricCard
-              icon="sale"
-              label="Transactions"
-              value={dashboard.metrics.salesCount}
-              description="Sales completed today"
-            />
+      {header}
+      <section aria-label="Today" className="dash-board">
+        <div className="dash-sign">
+          <div>
+            <h2>Today’s sales</h2>
+            <p className="dash-total sign">{peso(todayTotal)}</p>
+            {yesterday && (
+              <p className="dash-compare">
+                {yesterday.count === 0
+                  ? 'No sales were recorded yesterday.'
+                  : `Yesterday ended at ${peso(yesterday.total)}.`}
+              </p>
+            )}
+            <div className="dash-sign-actions">{saleButton}</div>
           </div>
-        ) : (
-          <MetricCard
-            primary
-            icon="sale"
-            label="Sales you've recorded"
-            value={dashboard.metrics.mySalesCount}
-            description="Your completed transactions today"
-          />
-        )}
-
-        <div className="dashboard-metrics-secondary" data-role={dashboard.role}>
-          <MetricCard
-            icon="warning"
-            label="Low stock"
-            value={dashboard.metrics.lowStockCount}
-            description="Running low on stock"
-            tone={dashboard.metrics.lowStockCount > 0 ? 'warning' : 'neutral'}
-          />
-          <MetricCard
-            icon="inventory"
-            label="Out of stock"
-            value={dashboard.metrics.outOfStockCount}
-            description="Need replenishing"
-            tone={dashboard.metrics.outOfStockCount > 0 ? 'danger' : 'neutral'}
-          />
-          <MetricCard
-            icon="products"
-            label="Active products"
-            value={dashboard.metrics.activeProductCount}
-            description="In your product catalog"
-          />
-          {dashboard.role === 'OWNER' && (
-            <MetricCard
-              icon="staff"
-              label="Active staff"
-              value={dashboard.metrics.activeStaffCount}
-              description="On your store team"
-            />
+          {week && (
+            <div className="dash-week">
+              <h3>The last 7 days</h3>
+              <ColumnChart
+                label="Sales over the last 7 days"
+                highlight={dashboard.date}
+                columns={week.map((day) => {
+                  const today = day.date === dashboard.date
+                  return {
+                    key: day.date,
+                    tick: today ? 'Today' : dayName(day.date, 'short'),
+                    label: today ? 'Today so far' : dayName(day.date, 'long'),
+                    value: day.total,
+                    shown: peso(day.total),
+                    detail: count(day.count, 'sale'),
+                  }
+                })}
+              />
+            </div>
           )}
         </div>
+        <dl className="price-tags">
+          <Tag label="Sales">{salesCount}</Tag>
+          <Tag label="Average sale">
+            {peso(salesCount > 0 ? todayTotal / salesCount : 0)}
+          </Tag>
+          <Tag label="Items sold">{insights ? piecesSold(insights.today) : '–'}</Tag>
+          <Tag label="Products">{metrics.activeProductCount}</Tag>
+          <Tag label="Staff">{activeStaffCount}</Tag>
+        </dl>
       </section>
 
-      <div className="dashboard-sections mt-7">
-        <section aria-labelledby="attention-heading" className="min-w-0">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="attention-heading"
-              className="dashboard-section-heading text-section font-semibold"
-            >
-              <AppIcon name="warning" />
-              Needs attention
-            </h2>
-            <Badge>{dashboard.lowStockProducts.length} products</Badge>
-          </div>
-          {dashboard.lowStockProducts.length === 0 ? (
-            <EmptyState
-              title="No low-stock products"
-              description="Nothing currently needs restocking attention."
-            />
+      {failed && (
+        <Card className="mt-5 flex flex-wrap items-center justify-between gap-3 p-4">
+          <p role="alert">The sales charts didn’t load.</p>
+          <Button variant="secondary" onClick={retry}>
+            Try again
+          </Button>
+        </Card>
+      )}
+
+      <div className="dash-grid">
+        {insights &&
+          (hasSales ? (
+            <>
+              <BusyHours report={insights.today} />
+              <BestSellers report={insights.today} products={products} />
+            </>
           ) : (
-            <Card className="overflow-hidden rounded-lg border-border/60">
-              <ul className="divide-y divide-border/60">
-                {dashboard.lowStockProducts.map((product) => {
-                  const outOfStock = product.currentStock <= 0
-
-                  return (
-                    <li key={product.id}>
-                      <button
-                        type="button"
-                        aria-label={'View stock details for ' + product.name}
-                        aria-pressed={selectedProduct?.id === product.id}
-                        onClick={() => selectProduct(product)}
-                        className={[
-                          'block w-full p-4 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:p-5',
-                          selectedProduct?.id === product.id
-                            ? 'bg-accent/50'
-                            : '',
-                        ].join(' ')}
-                      >
-                        <span className="flex flex-wrap items-start justify-between gap-3">
-                          <span className="min-w-0 flex-1 basis-36">
-                            <span className="block wrap-break-words text-sm font-medium">
-                              {product.name}
-                            </span>
-                            <span className="mt-1 block break-all text-caption text-muted-foreground">
-                              SKU: {product.sku}
-                            </span>
-                          </span>
-                          <Badge variant={outOfStock ? 'danger' : 'warning'}>
-                            {outOfStock ? 'Out of stock' : 'Low stock'}
-                          </Badge>
-                        </span>
-                        <span className="mt-3 grid grid-cols-2 gap-3 text-caption">
-                          <span>
-                            <span className="block text-muted-foreground">
-                              Current stock
-                            </span>
-                            <span className="mt-1 block font-medium tabular-nums text-secondary-foreground">
-                              {product.currentStock}
-                            </span>
-                          </span>
-                          <span>
-                            <span className="block text-muted-foreground">
-                              Reorder level
-                            </span>
-                            <span className="mt-1 block font-medium tabular-nums text-secondary-foreground">
-                              {product.reorderLevel}
-                            </span>
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </Card>
-          )}
-        </section>
-
-        <section aria-labelledby="actions-heading" className="min-w-0">
-          <h2
-            id="actions-heading"
-            className="dashboard-section-heading mb-3 text-section font-semibold"
-          >
-            <AppIcon name="movements" />
-            Quick actions
-          </h2>
-          <Card className="rounded-lg border-border/60 p-4 sm:p-5">
-            <p className="mb-4 text-xs leading-5 text-muted-foreground">
-              Keep your store moving.
-            </p>
-            <div className="grid gap-3">
-              <QuickLink to="/sales/new" icon="sale" primary>
-                New Sale
-              </QuickLink>
-              <QuickLink to="/receiving" icon="receiving">
-                Receive Stock
-              </QuickLink>
-              {dashboard.role === 'OWNER' ? (
-                <>
-                  <QuickLink to="/adjustments" icon="adjustment">
-                    Adjust Stock
-                  </QuickLink>
-                  <QuickLink to="/reports" icon="reports">
-                    Reports
-                  </QuickLink>
-                </>
-              ) : (
-                <QuickLink to="/inventory" icon="inventory">
-                  Inventory
-                </QuickLink>
-              )}
+            <div className="dash-full">
+              <EmptyState
+                title="No sales yet today"
+                description="Best sellers, busy hours and payments show up here after the first sale."
+              />
             </div>
-          </Card>
-        </section>
+          ))}
+        <div className="dash-stack dash-wide">
+          {stockCheck}
+          {/* With little to restock, there is room beside the latest sales. */}
+          {hasSales && low.length < 3 && products.length > 0 && (
+            <StockByCategory products={products} />
+          )}
+        </div>
+        <div className="dash-stack">
+          {hasSales ? (
+            <>
+              <PaymentSplit report={insights.today} />
+              <LatestSales report={insights.today} />
+            </>
+          ) : (
+            products.length > 0 && <StockByCategory products={products} />
+          )}
+        </div>
       </div>
     </PageContainer>
   )

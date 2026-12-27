@@ -19,7 +19,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="ui-alert rounded-xl border border-destructive/20 bg-destructive-soft p-5"
+      className="ui-alert rounded-[var(--radius-card)] border border-destructive/20 bg-destructive-soft p-5"
     >
       <h2 className="flex items-center gap-2 text-section font-semibold text-destructive">
         <AppIcon name="warning" />

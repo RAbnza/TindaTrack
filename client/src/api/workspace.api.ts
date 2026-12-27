@@ -5,13 +5,6 @@ import type { StockMovement } from '../types/stock-movement'
 import type { DailySalesReport } from '../types/report'
 import type { PagedResult, PaginationMeta } from '../types/pagination'
 
-export type CatalogQuery = {
-  page: number
-  pageSize: number
-  search: string
-  category: string
-  sort: string
-}
 export type HistoryQuery = {
   page: number
   pageSize: number
@@ -27,10 +20,6 @@ function queryString(query: object) {
       .map(([k, v]) => [k, String(v)]),
   ).toString()
 }
-export const browseProducts = (query: CatalogQuery, signal?: AbortSignal) =>
-  apiRequest<PagedResult<Product>>(`/api/products/browse?${queryString(query)}`, {
-    signal,
-  })
 export async function refreshSelection(ids: number[]) {
   const batches = []
   for (let i = 0; i < ids.length; i += 100) batches.push(ids.slice(i, i + 100))

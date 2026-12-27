@@ -1,408 +1,257 @@
-import { TransactionWorkspace } from '../components/workspace/TransactionWorkspace'
-import { TransactionSummary } from '../components/workspace/TransactionSummary'
-import { ProductBrowser } from '../components/workspace/ProductBrowser'
-import { SelectedItems } from '../components/workspace/SelectedItems'
-import {
-  useTransactionCatalog,
-  type TransactionProductsProps,
-} from '../features/workspace/useTransactionCatalog'
-import { useMemo, useState } from 'react'
-
+import { useState } from 'react'
 import { ApiError } from '../api/api'
-
 import { createSale } from '../api/sales.api'
-
-import { PageContainer } from '../components/layout/PageContainer'
-
-import { Button, PageHeader, useToast } from '../components/ui'
 import { AppIcon } from '../components/AppIcon'
-
-import { SaleCartItem } from '../features/sales/SaleCartItem'
-
+import { Button, PageHeader } from '../components/ui'
+import { TillLine, TillLines } from '../components/workspace/TillLines'
+import { Workbench } from '../components/workspace/Workbench'
+import { ProductPicker } from '../features/inventory/ProductPicker'
+import type { ProductsState } from '../features/inventory/useProducts'
+import { changeFrom } from '../features/sales/change'
+import { ChangeCalculator } from '../features/sales/ChangeCalculator'
 import { SaleReceipt } from '../features/sales/SaleReceipt'
-
+import { useDraft } from '../features/workspace/draft'
+import { count, paymentLabel, peso } from '../features/workspace/format'
+import type { Product } from '../types/product'
 import type { CreatedSale, PaymentMethod } from '../types/sale'
 
-type CartItem = {
-  productId: number
-  quantity: number
+type SaleDraft = {
+  items: Array<{ productId: number; quantity: number }>
+  paymentMethod: PaymentMethod | null
 }
 
+const emptySale: SaleDraft = { items: [], paymentMethod: null }
 const paymentMethods: PaymentMethod[] = ['CASH', 'GCASH', 'MAYA']
 
-const pesoFormatter = new Intl.NumberFormat('en-PH', {
-  style: 'currency',
-  currency: 'PHP',
-})
+function lineProblem(product: Product | undefined, quantity: number) {
+  if (!product?.active) return 'This is no longer for sale. Remove it to go on.'
+  if (product.currentStock <= 0) return 'None left. Remove it to go on.'
+  if (!Number.isInteger(quantity) || quantity < 1)
+    return 'Type how many, as a whole number.'
+  if (quantity > product.currentStock)
+    return `Only ${product.currentStock} left.`
+  return null
+}
 
-export function NewSalePage(supplied: TransactionProductsProps) {
-  const { showToast } = useToast()
+export function NewSalePage(state: ProductsState) {
+  const { products, isLoading, error: productsError, reload } = state
+  const [sale, setSale] = useDraft('sale', emptySale)
+  const [received, setReceived] = useState('')
+  const [latest, setLatest] = useState<{ id: number } | null>(null)
+  const [tillOpen, setTillOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [completed, setCompleted] = useState<{
+    sale: CreatedSale
+    change: number | null
+  } | null>(null)
 
-  const [cart, setCart] = useState<CartItem[]>([])
-
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null)
-
-  const [completedSale, setCompletedSale] = useState<CreatedSale | null>(null)
-
-  const [submissionError, setSubmissionError] = useState<string | null>(null)
-
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const catalog = useTransactionCatalog(
-    supplied,
-    cart.map((item) => item.productId),
-  )
-  const { products, isProductsLoading, productsError, reloadProducts } = catalog
-  const setSearch = (search: string) => catalog.updateQuery({ search })
-
-  const productsById = useMemo(
-    () => new Map(products.map((product) => [product.id, product])),
-    [products],
-  )
-
-  const cartProductIds = useMemo(
-    () => new Set(cart.map((item) => item.productId)),
-    [cart],
-  )
-
-  const cartEstimate = useMemo(
-    () =>
-      cart.reduce((total, item) => {
-        const product = productsById.get(item.productId)
-
-        if (!product) {
-          return total
-        }
-
-        return total + Number(product.sellingPrice) * item.quantity
-      }, 0),
-    [cart, productsById],
-  )
-
-  const cartHasInvalidStock = cart.some((item) => {
+  const productsById = new Map(products.map((product) => [product.id, product]))
+  const lines = sale.items.map((item) => {
     const product = productsById.get(item.productId)
-
-    if (!product || !product.active) {
-      return true
+    return {
+      ...item,
+      product,
+      price: Number(product?.sellingPrice ?? 0),
+      // A kept sale appears before its products have loaded.
+      problem:
+        products.length === 0 ? null : lineProblem(product, item.quantity),
     }
-
-    return (
-      !Number.isInteger(item.quantity) ||
-      item.quantity < 1 ||
-      item.quantity > product.currentStock
-    )
   })
+  const total = lines.reduce((sum, line) => sum + line.price * line.quantity, 0)
+  const pieces = lines.reduce((sum, line) => sum + line.quantity, 0)
 
-  const canSubmit =
-    cart.length > 0 &&
-    paymentMethod !== null &&
-    !cartHasInvalidStock &&
-    !isSubmitting &&
-    !isProductsLoading &&
-    !productsError
-
-  function clearError() {
-    setSubmissionError(null)
+  function changeItems(change: (items: SaleDraft['items']) => SaleDraft['items']) {
+    setSale((current) => ({ ...current, items: change(current.items) }))
+    setError(null)
   }
 
-  function handleAddProduct(productId: number) {
-    catalog.retainProduct(productId)
-    const product = productsById.get(productId)
-
-    if (!product || !product.active || product.currentStock <= 0) {
-      return
-    }
-
-    setCart((current) => {
-      const alreadyExists = current.some((item) => item.productId === productId)
-
-      if (alreadyExists) {
-        return current
-      }
-
-      return [
-        ...current,
-        {
-          productId,
-          quantity: 1,
-        },
-      ]
-    })
-
-    clearError()
-  }
-
-  function handleDecrease(productId: number) {
-    setCart((current) =>
-      current.map((item) =>
-        item.productId === productId
-          ? {
-              ...item,
-
-              quantity: Math.max(1, item.quantity - 1),
-            }
-          : item,
-      ),
+  function addOne({ id }: Product) {
+    changeItems((items) =>
+      items.some((item) => item.productId === id)
+        ? items.map((item) =>
+            item.productId === id
+              ? { ...item, quantity: item.quantity + 1 }
+              : item,
+          )
+        : [...items, { productId: id, quantity: 1 }],
     )
-
-    clearError()
+    setLatest({ id })
   }
 
-  function handleIncrease(productId: number) {
-    const product = productsById.get(productId)
-
-    if (!product) {
+  async function recordSale() {
+    if (isSaving) return
+    const wrong = lines.find((line) => line.problem)
+    if (wrong) {
+      setError('Fix the item marked in red first.')
+      document.getElementById(`quantity-${wrong.productId}`)?.focus()
       return
     }
-
-    setCart((current) =>
-      current.map((item) => {
-        if (item.productId !== productId) {
-          return item
-        }
-
-        if (item.quantity >= product.currentStock) {
-          return item
-        }
-
-        return {
-          ...item,
-
-          quantity: item.quantity + 1,
-        }
-      }),
-    )
-
-    clearError()
-  }
-
-  function handleRemove(productId: number) {
-    setCart((current) => current.filter((item) => item.productId !== productId))
-
-    clearError()
-  }
-
-  async function handleSubmit() {
-    if (isSubmitting) {
+    if (!sale.paymentMethod) {
+      setError('Choose how the customer is paying.')
       return
     }
-
-    if (cart.length === 0) {
-      setSubmissionError('Add at least one product before recording the sale.')
-
-      return
-    }
-
-    if (!paymentMethod) {
-      setSubmissionError('Choose a payment method before recording the sale.')
-
-      return
-    }
-
-    if (cartHasInvalidStock) {
-      setSubmissionError(
-        'One or more quantities exceed the currently available stock. Review the cart before continuing.',
-      )
-
-      return
-    }
-
-    setSubmissionError(null)
-
-    setIsSubmitting(true)
-
+    setError(null)
+    setIsSaving(true)
     try {
-      const sale = await createSale({
-        paymentMethod,
-
-        items: cart.map((item) => ({
-          productId: item.productId,
-
-          quantity: item.quantity,
+      const recorded = await createSale({
+        paymentMethod: sale.paymentMethod,
+        items: sale.items.map(({ productId, quantity }) => ({
+          productId,
+          quantity,
         })),
       })
-
-      /*
-       * Preserve the authoritative
-       * server response for receipt
-       * display and printing.
-       */
-      setCompletedSale(sale)
-
-      setCart([])
-      setPaymentMethod(null)
-      setSearch('')
-
-      await reloadProducts()
-
-      showToast({
-        variant: 'success',
-
-        message: 'Sale recorded successfully.',
+      setCompleted({
+        sale: recorded,
+        change:
+          recorded.paymentMethod === 'CASH'
+            ? changeFrom(received, Number(recorded.totalAmount))
+            : null,
       })
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setSubmissionError(error.message)
-
-        if (error.status === 400) {
-          await reloadProducts()
-        }
-
-        return
-      }
-
-      setSubmissionError('Unable to record the sale. Please try again.')
+      setSale(emptySale)
+      setReceived('')
+      setTillOpen(false)
+      await reload()
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'The sale wasn’t recorded. Check your connection and try again.',
+      )
+      // Usually someone else sold the last ones: show what is left now.
+      if (cause instanceof ApiError && cause.status === 400) await reload()
     } finally {
-      setIsSubmitting(false)
+      setIsSaving(false)
     }
   }
 
+  const panel = (
+    <fieldset className="till-panel" disabled={isSaving}>
+      <TillLines
+        latest={latest}
+        clearLabel="Clear this sale"
+        onClear={() => {
+          setSale(emptySale)
+          setReceived('')
+          setError(null)
+        }}
+        empty={lines.length === 0 && 'Tap a product to add it here.'}
+      >
+        {lines.map(({ productId, product, quantity, price, problem }) => (
+          <TillLine
+            key={productId}
+            id={productId}
+            product={product}
+            detail={`${peso(price)} each`}
+            total={peso(price * quantity)}
+            quantity={quantity}
+            max={product?.currentStock}
+            problem={problem}
+            onQuantity={(next) =>
+              changeItems((items) =>
+                items.map((item) =>
+                  item.productId === productId
+                    ? { ...item, quantity: next }
+                    : item,
+                ),
+              )
+            }
+            onRemove={() =>
+              changeItems((items) =>
+                items.filter((item) => item.productId !== productId),
+              )
+            }
+          />
+        ))}
+      </TillLines>
+      <div className="till-foot">
+        <p className="till-total" role="status">
+          <span>Total, {count(pieces, 'item')}</span>
+          <strong className="sign">{peso(total)}</strong>
+        </p>
+        <fieldset className="min-w-0">
+          <legend className="sr-only">How are they paying?</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {paymentMethods.map((method) => (
+              <Button
+                key={method}
+                variant={sale.paymentMethod === method ? 'primary' : 'secondary'}
+                aria-pressed={sale.paymentMethod === method}
+                className="min-w-0 px-2"
+                onClick={() => {
+                  setSale((current) => ({ ...current, paymentMethod: method }))
+                  setError(null)
+                }}
+              >
+                {paymentLabel(method)}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+        {sale.paymentMethod === 'CASH' && total > 0 && (
+          <ChangeCalculator
+            total={total}
+            received={received}
+            onReceivedChange={setReceived}
+          />
+        )}
+        {(error || (productsError && products.length > 0)) && (
+          <div role="alert" className="till-error">
+            {error ?? productsError}
+            {productsError && (
+              <Button variant="secondary" onClick={() => void reload()}>
+                Check stock again
+              </Button>
+            )}
+          </div>
+        )}
+        <Button
+          className="till-submit"
+          disabled={lines.length === 0 || isLoading || productsError !== null}
+          loading={isSaving}
+          onClick={() => void recordSale()}
+        >
+          {isSaving ? 'Recording...' : 'Record sale'}
+        </Button>
+      </div>
+    </fieldset>
+  )
+
   return (
-    <PageContainer>
+    <Workbench
+      panelTitle="This sale"
+      panel={panel}
+      open={tillOpen}
+      onOpenChange={setTillOpen}
+      bar={
+        <>
+          <span>{lines.length === 0 ? 'No items yet' : count(pieces, 'item')}</span>
+          <strong className="sign">{peso(total)}</strong>
+          <span className="till-bar-go">
+            Pay <AppIcon name="arrow-right" />
+          </span>
+        </>
+      }
+    >
       <PageHeader
-        icon="sale"
         title="New Sale"
-        description="Build the order, review quantities, and record payment."
+        description="Tap a product to add it. Tap again for one more."
       />
-      {completedSale && (
+      {completed && (
         <SaleReceipt
-          sale={completedSale}
-          onDismiss={() => setCompletedSale(null)}
+          key={completed.sale.id}
+          sale={completed.sale}
+          change={completed.change}
+          onDismiss={() => setCompleted(null)}
         />
       )}
-      <TransactionWorkspace
-        busy={isSubmitting}
-        count={cart.length}
-        browser={
-          <ProductBrowser
-            catalog={catalog}
-            selectedIds={cartProductIds}
-            onAdd={handleAddProduct}
-            mode="sale"
-          />
-        }
-        items={
-          <SelectedItems
-            items={cart}
-            renderItem={(item) => {
-              const product = productsById.get(item.productId)
-              return product ? (
-                <SaleCartItem
-                  key={item.productId}
-                  product={product}
-                  quantity={item.quantity}
-                  onDecrease={() => handleDecrease(item.productId)}
-                  onIncrease={() => handleIncrease(item.productId)}
-                  onQuantityChange={(quantity) => {
-                    setCart((current) =>
-                      current.map((i) =>
-                        i.productId === item.productId ? { ...i, quantity } : i,
-                      ),
-                    )
-                    clearError()
-                  }}
-                  onRemove={() => handleRemove(item.productId)}
-                />
-              ) : (
-                <p key={item.productId} role="alert">
-                  Product #{item.productId} is unavailable.{' '}
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleRemove(item.productId)}
-                  >
-                    Remove
-                  </Button>
-                </p>
-              )
-            }}
-          />
-        }
-        summary={
-          <TransactionSummary
-            title="Sale summary"
-            count={cart.length}
-            quantity={cart.reduce((n, i) => n + i.quantity, 0)}
-            total={pesoFormatter.format(cartEstimate)}
-            issues={
-              <>
-                {productsError && (
-                  <p role="alert" className="text-destructive">
-                    {productsError}
-                  </p>
-                )}
-                {submissionError && (
-                  <p role="alert" className="text-destructive">
-                    {submissionError}
-                  </p>
-                )}
-                {cartHasInvalidStock ? (
-                  <p role="alert" className="text-destructive">
-                    Review quantities in Selected items. Stock must be
-                    available.
-                  </p>
-                ) : !paymentMethod ? (
-                  'Choose a payment method to continue.'
-                ) : cart.length === 0 ? (
-                  'Add products to start the sale.'
-                ) : (
-                  'Ready to record. The server verifies stock and calculates the final total.'
-                )}
-              </>
-            }
-            action={
-              <>
-                <fieldset className="mb-3 min-w-0" disabled={isSubmitting}>
-                  <legend className="mb-2 text-ui font-medium text-secondary-foreground">
-                    Payment method
-                  </legend>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {paymentMethods.map((method) => (
-                      <Button
-                        key={method}
-                        variant={
-                          paymentMethod === method ? 'primary' : 'secondary'
-                        }
-                        aria-pressed={paymentMethod === method}
-                        className="min-w-0 px-2"
-                        onClick={() => {
-                          setPaymentMethod(method)
-                          clearError()
-                        }}
-                      >
-                        {method}
-                      </Button>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-caption text-muted-foreground">
-                    Choose how the customer will pay. The receipt uses the final
-                    server total.
-                  </p>
-                </fieldset>
-                <Button
-                  className="w-full"
-                  disabled={!canSubmit}
-                  loading={isSubmitting}
-                  onClick={() => void handleSubmit()}
-                >
-                  {!isSubmitting && <AppIcon name="sale" />}
-                  {isSubmitting ? 'Recording sale...' : 'Record Sale'}
-                </Button>
-              </>
-            }
-          >
-            <dl className="summary-facts">
-              <div>
-                <dt>Payment</dt>
-                <dd>{paymentMethod ?? 'Not selected'}</dd>
-              </div>
-            </dl>
-            <p className="summary-help">
-              Cart prices are estimates. The completed receipt preserves the
-              server response.
-            </p>
-          </TransactionSummary>
-        }
+      <ProductPicker
+        {...state}
+        mode="sale"
+        disabled={isSaving}
+        picked={new Map(sale.items.map((item) => [item.productId, item.quantity]))}
+        onPick={addOne}
       />
-    </PageContainer>
+    </Workbench>
   )
 }

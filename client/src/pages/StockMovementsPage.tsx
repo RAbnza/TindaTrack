@@ -13,21 +13,28 @@ import { HistoryFilters } from '../components/workspace/HistoryFilters'
 import { browseMovements } from '../api/workspace.api'
 import { usePagedQuery } from '../features/workspace/usePagedQuery'
 import { useHistoryQuery } from '../features/workspace/useHistoryQuery'
-import { formatAction, formatDateTime } from '../features/workspace/format'
-import type { StockMovementSource } from '../types/stock-movement'
+import { formatDateTime } from '../features/workspace/format'
+import type { StockMovementSource, StockMovementType } from '../types/stock-movement'
 
 const options = [
   { value: 'ALL', label: 'All movements' },
-  { value: 'RECEIPT', label: 'Receipts' },
+  { value: 'RECEIPT', label: 'Deliveries' },
   { value: 'SALE', label: 'Sales' },
-  { value: 'ADJUSTMENT', label: 'Adjustments' },
+  { value: 'ADJUSTMENT', label: 'Corrections' },
 ]
+const movementLabels: Record<StockMovementType, string> = {
+  RECEIPT: 'Delivery',
+  SALE: 'Sale',
+  ADJUSTMENT_IN: 'Correction, added',
+  ADJUSTMENT_OUT: 'Correction, taken away',
+}
+
 function sourceLabel(source: StockMovementSource) {
   return source.type === 'SALE'
     ? `Sale item #${source.saleItemId ?? '—'}`
     : source.type === 'RECEIPT'
-      ? `Receipt item #${source.stockReceiptItemId ?? '—'}`
-      : `Adjustment #${source.stockAdjustmentId ?? '—'}`
+      ? `Delivery item #${source.stockReceiptItemId ?? '—'}`
+      : `Correction #${source.stockAdjustmentId ?? '—'}`
 }
 export function StockMovementsPage() {
   const { query, updateQuery } = useHistoryQuery()
@@ -35,16 +42,15 @@ export function StockMovementsPage() {
   return (
     <PageContainer>
       <PageHeader
-        icon="movements"
         title="Stock Movements"
-        description="Review the inventory ledger: receipts, sales, and count corrections."
+        description="Everything that went on or off the shelf: deliveries, sales and corrections."
       />
       <Card className="mt-5 overflow-hidden">
         <HistoryFilters
           query={query}
           onChange={updateQuery}
           options={options}
-          searchLabel="Search product or SKU"
+          searchLabel="Search product or code"
         />
         {isLoading ? (
           <LoadingState label="Loading stock movements..." />
@@ -62,7 +68,7 @@ export function StockMovementsPage() {
         ) : (
           data && (
             <DataTable
-              caption="Inventory ledger"
+              caption="Stock movements"
               headings={[
                 'Product',
                 'Movement',
@@ -79,7 +85,7 @@ export function StockMovementsPage() {
                   </td>
                   <td>
                     <Badge variant={m.quantityDelta > 0 ? 'success' : 'danger'}>
-                      {formatAction(m.type)}
+                      {movementLabels[m.type]}
                     </Badge>
                   </td>
                   <td

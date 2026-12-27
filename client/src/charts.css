@@ -1,0 +1,474 @@
+/*
+ * The dashboard. Chart colours were checked for colour blindness with the
+ * dataviz palette validator, on white, in this order. Amber is too light to
+ * stand alone, so everything it marks also has its number written beside it.
+ */
+:root {
+  --chart-1: #3157a0;
+  --chart-2: #e0a022;
+  --chart-3: #2f8a5b;
+  --level-fine: #2f8a5b;
+  --level-low: #e0a022;
+  --level-out: #b3261e;
+  --chart-grid: #e9e0cd;
+}
+
+@layer components {
+  /* ---- The signboard and its price tags ---------------------------------- */
+
+  .dash-board {
+    margin-top: 1.5rem;
+  }
+  .dash-sign {
+    display: grid;
+    gap: 1.75rem;
+    padding: 1.5rem 1.25rem;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    background: var(--primary);
+    color: #fff;
+  }
+  .dash-total {
+    margin-top: 0.5rem;
+    font-size: clamp(2.75rem, 12cqi, 4.5rem);
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+  .dash-compare {
+    margin-top: 0.75rem;
+  }
+  .dash-sign-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+  .dash-sign .columns {
+    --grid: rgb(255 255 255 / 0.22);
+    --bar: #a9c0ec;
+    --bar-highlight: var(--store-yellow);
+    --axis: #fff;
+    margin-top: 0.75rem;
+  }
+  /* A shelf edge, with a price tag hanging from it for each number. */
+  .price-tags {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 0.75rem;
+    padding-inline: 0.75rem;
+    border-top: 0.625rem solid var(--store-wood);
+  }
+  .price-tag {
+    position: relative;
+    margin-top: 0.875rem;
+    padding: 1.375rem 0.75rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    background: var(--card);
+    text-align: center;
+  }
+  .price-tags > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  /* The hole, and the string through it. */
+  .price-tag::before {
+    position: absolute;
+    top: 0.4375rem;
+    left: calc(50% - 0.3125rem);
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--background);
+    box-shadow: inset 0 0 0 1px var(--border);
+    content: '';
+  }
+  .price-tag::after {
+    position: absolute;
+    bottom: calc(100% - 0.75rem);
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 1.625rem;
+    background: var(--store-red);
+    content: '';
+  }
+  .price-tag dt {
+    font-size: 0.8125rem;
+    color: var(--muted-foreground);
+  }
+  .price-tag dd {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---- The charts -------------------------------------------------------- */
+
+  .dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1.25rem;
+    margin-top: 1.75rem;
+  }
+  .dash-stack {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .chart-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+    padding: 1.25rem;
+  }
+  .chart-card > header {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .chart-toggle {
+    min-height: 2.75rem;
+    margin: -0.625rem -0.5rem -0.625rem 0;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-control);
+    color: var(--primary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .chart-toggle:focus-visible {
+    outline: 2px solid var(--ring);
+  }
+  .chart-table {
+    width: 100%;
+  }
+  .chart-table :is(th, td) {
+    padding-block: 0.375rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    font-weight: 400;
+  }
+  .chart-table thead th {
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+  .chart-table :is(th, td):not(:first-child) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .columns {
+    padding: 0.5rem 0 0 2.75rem;
+  }
+  .chart-card > .columns {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .columns-plot {
+    position: relative;
+    flex: 1;
+    min-height: 10rem;
+  }
+  .columns-grid {
+    position: absolute;
+    inset-inline: 0;
+    height: 1px;
+    background: var(--grid, var(--chart-grid));
+  }
+  .columns-grid > span {
+    position: absolute;
+    right: calc(100% + 0.5rem);
+    translate: 0 -50%;
+    color: var(--axis, var(--muted-foreground));
+    font-size: 0.75rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .columns-slots,
+  .columns-ticks {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+  .columns-slots {
+    position: absolute;
+    inset: 0;
+  }
+  /* The whole height of the slot answers, not just the painted column. */
+  .columns-slot {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    padding-inline: 1px;
+    border-radius: 0.25rem;
+    outline: none;
+  }
+  .columns-slot:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--axis, var(--ring));
+  }
+  .columns-bar {
+    width: 100%;
+    max-width: 1.5rem;
+    border-radius: 0.25rem 0.25rem 0 0;
+    background: var(--bar, var(--chart-1));
+  }
+  .columns-bar[data-highlight='true'] {
+    background: var(--bar-highlight);
+  }
+  .columns-slot[data-active='true'] .columns-bar {
+    filter: brightness(1.18);
+  }
+  .columns-ticks {
+    margin-top: 0.5rem;
+    color: var(--axis, var(--muted-foreground));
+    font-size: 0.75rem;
+  }
+  .columns-ticks > span {
+    display: flex;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .columns-ticks > [data-highlight='true'] {
+    font-weight: 700;
+  }
+  .chart-tip {
+    position: absolute;
+    z-index: 5;
+    bottom: calc(100% - 1.5rem);
+    display: grid;
+    width: max-content;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-control);
+    background: var(--store-ink);
+    color: #fff;
+    font-size: 0.75rem;
+    pointer-events: none;
+  }
+  .chart-tip strong {
+    font-size: 1rem;
+  }
+
+  .ranking,
+  .split-list,
+  .latest-sales,
+  .restock-list {
+    display: grid;
+  }
+  .ranking {
+    gap: 0.875rem;
+  }
+  .ranking > li,
+  .restock-list > li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .ranking .product-drawing,
+  .restock-list .product-drawing {
+    --good: 2.5rem;
+    width: 2.25rem;
+  }
+  .ranking-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .ranking-label > :last-child {
+    flex: none;
+  }
+  .ranking-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+    /* Room for the number after the longest bar. */
+    padding-right: 3rem;
+  }
+  .ranking-bar > span {
+    flex: none;
+    height: 0.75rem;
+    border-radius: 0 0.25rem 0.25rem 0;
+    background: var(--chart-1);
+  }
+  .ranking-bar strong {
+    font-size: 0.8125rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .swatch {
+    display: inline-block;
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 0.1875rem;
+  }
+  [data-method='CASH'] {
+    background: var(--chart-1);
+  }
+  [data-method='GCASH'] {
+    background: var(--chart-2);
+  }
+  [data-method='MAYA'] {
+    background: var(--chart-3);
+  }
+  [data-level='fine'] {
+    background: var(--level-fine);
+  }
+  [data-level='low'] {
+    background: var(--level-low);
+  }
+  [data-level='out'] {
+    background: var(--level-out);
+  }
+  .split-bar,
+  .stock-split {
+    display: flex;
+    gap: 2px;
+    height: 0.5rem;
+  }
+  .stock-split {
+    height: 1rem;
+  }
+  .split-bar > span,
+  .stock-split > span {
+    flex-basis: 0;
+    min-width: 0.25rem;
+  }
+  :is(.split-bar, .stock-split) > :first-child {
+    border-radius: 0.25rem 0 0 0.25rem;
+  }
+  :is(.split-bar, .stock-split) > :last-child {
+    border-radius: 0 0.25rem 0.25rem 0;
+  }
+  :is(.split-bar, .stock-split) > :only-child {
+    border-radius: 0.25rem;
+  }
+  .split-list {
+    margin-top: -0.5rem;
+  }
+  .split-list > li,
+  .latest-sales > li {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .split-list > :last-child,
+  .latest-sales > :last-child {
+    border-bottom: 0;
+  }
+  .split-amount,
+  .split-share {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .split-amount {
+    min-width: 5.5rem;
+    font-weight: 600;
+  }
+  .split-share {
+    min-width: 2.5rem;
+    color: var(--muted-foreground);
+  }
+  .latest-sales {
+    margin-block: -0.5rem;
+  }
+  .latest-time {
+    flex: none;
+    width: 4.25rem;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+
+  .stock-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-top: -0.625rem;
+  }
+  .stock-legend > li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .restock-list > li {
+    padding-block: 0.625rem;
+    border-top: 1px solid var(--border);
+  }
+  /* How close the shelf is to its warning level. */
+  .level {
+    overflow: hidden;
+    height: 0.5rem;
+    margin-block: 0.25rem;
+    border-radius: 0.25rem;
+    background: #f7e6c1;
+  }
+  .level[data-level='out'] {
+    background: #f5d3cd;
+  }
+  .level > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--level-low);
+  }
+
+  @container page (min-width: 30rem) {
+    /* Three to a row, then two wider ones. */
+    .price-tags {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .price-tags > .price-tag {
+      grid-column: span 2;
+    }
+    .price-tags > .price-tag:nth-child(n + 4) {
+      grid-column: span 3;
+    }
+  }
+  @container page (min-width: 44rem) {
+    .dash-sign {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      align-items: center;
+      gap: 2.5rem;
+      padding: 1.75rem 2rem;
+    }
+    .dash-sign > .dash-sign-actions {
+      justify-content: end;
+    }
+    .dash-total {
+      font-size: clamp(2.75rem, 6.5cqi, 4.75rem);
+    }
+    .price-tag dd {
+      font-size: clamp(1rem, 2.3cqi, 1.5rem);
+    }
+    .price-tags {
+      grid-template-columns: none;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      gap: 1rem;
+      padding-inline: 1.25rem;
+    }
+    .price-tags > .price-tag:nth-child(n) {
+      grid-column: auto;
+    }
+    .dash-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: stretch;
+    }
+    .dash-grid > * {
+      grid-column: span 5;
+    }
+    .dash-grid > .dash-wide {
+      grid-column: span 7;
+    }
+    .dash-grid > .dash-full {
+      grid-column: 1 / -1;
+    }
+    .dash-stack {
+      align-content: start;
+    }
+  }
+}

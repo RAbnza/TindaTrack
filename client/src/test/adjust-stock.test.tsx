@@ -1,337 +1,146 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { AdjustStockPage } from '../pages/AdjustStockPage'
 import {
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest'
-
-import {
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react'
-
-import userEvent
-  from '@testing-library/user-event'
-
-import {
-  AdjustStockPage,
-} from '../pages/AdjustStockPage'
-
-import type {
-  Product,
-} from '../types/product'
-
-import {
+  makeProduct,
+  productsState,
   renderWithRouter,
+  useWideWindow,
 } from './test-utils'
 
-const mocks =
-  vi.hoisted(() => ({
-    createStockAdjustment:
-      vi.fn(),
-  }))
+const mocks = vi.hoisted(() => ({
+  createStockAdjustment: vi.fn(),
+  refreshSelection: vi.fn(),
+}))
+vi.mock('../api/stock-adjustments.api', () => ({
+  createStockAdjustment: mocks.createStockAdjustment,
+}))
+vi.mock('../api/workspace.api', () => ({ refreshSelection: mocks.refreshSelection }))
 
-vi.mock(
-  '../api/stock-adjustments.api',
-  () => ({
-    createStockAdjustment:
-      mocks.createStockAdjustment,
-  }),
-)
+const soap = makeProduct({ id: 31, name: 'Bath Soap', sku: 'SOAP-001' })
+const panel = () => within(screen.getByRole('complementary', { name: 'Correction' }))
+const press = (name: string) =>
+  userEvent.click(panel().getByRole('button', { name }))
 
-const product: Product = {
-  id: 31,
-
-  sku:
-    'SOAP-001',
-
-  name:
-    'Bath Soap',
-
-  category:
-    'Household',
-
-  sellingPrice:
-    '30.00',
-
-  reorderLevel: 3,
-
-  active: true,
-
-  currentStock: 10,
-
-  lowStock: false,
+function renderPage(route?: string) {
+  const state = productsState([soap])
+  renderWithRouter(<AdjustStockPage {...state} />, route)
+  return state
 }
-
-function renderPage() {
-  return renderWithRouter(
-    <AdjustStockPage
-      products={[
-        product,
-      ]}
-      isProductsLoading={
-        false
-      }
-      productsError={
-        null
-      }
-      reloadProducts={
-        vi.fn()
-          .mockResolvedValue(
-            undefined,
-          )
-      }
-    />,
+async function chooseSoap() {
+  await userEvent.click(screen.getByRole('button', { name: /^Choose Bath Soap/ }))
+}
+const confirm = () =>
+  userEvent.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, save it' }),
   )
-}
 
 beforeEach(() => {
-  mocks.createStockAdjustment
-    .mockReset()
+  mocks.createStockAdjustment.mockReset().mockResolvedValue({ id: 71 })
+  mocks.refreshSelection.mockReset().mockResolvedValue([soap])
+  useWideWindow()
 })
 
-describe(
-  'AdjustStockPage',
-  () => {
-    it(
-      'submits an ADD adjustment directly',
-      async () => {
-        const user =
-          userEvent.setup()
+it('works out the difference from a count that found more', async () => {
+  const state = renderPage()
+  await chooseSoap()
+  await press('Counted')
+  await userEvent.type(panel().getByLabelText('How many are really on the shelf?'), '13')
+  expect(panel().getByText('10 → 13')).toBeInTheDocument()
+  expect(panel().getByText('3 more')).toBeInTheDocument()
+  await press('Save correction')
+  await waitFor(() =>
+    expect(mocks.createStockAdjustment).toHaveBeenCalledWith({
+      productId: 31,
+      quantityDelta: 3,
+      reason: 'Counted 13 on the shelf',
+    }),
+  )
+  expect(state.reload).toHaveBeenCalledTimes(1)
+})
 
-        mocks.createStockAdjustment
-          .mockResolvedValue({
-            id: 71,
-
-            productId:
-              product.id,
-
-            quantityDelta: 1,
-
-            reason:
-              'Count correction',
-
-            adjustedBy: 1,
-
-            createdAt:
-              '2026-10-02T02:00:00.000Z',
-          })
-
-        renderPage()
-
-        await user.click(
-          await screen.findByRole(
-            'button',
-            {
-              name: /bath soap/i,
-            },
-          ),
-        )
-
-        await user.type(
-          screen.getByLabelText(
-            'Reason',
-          ),
-          'Count correction',
-        )
-
-        await user.click(
-          screen.getByRole(
-            'button',
-            {
-              name:
-                'Record Adjustment',
-            },
-          ),
-        )
-
-        await waitFor(
-          () => {
-            expect(
-              mocks.createStockAdjustment,
-            ).toHaveBeenCalledWith(
-              {
-                productId:
-                  31,
-
-                quantityDelta:
-                  1,
-
-                reason:
-                  'Count correction',
-              },
-            )
-          },
-        )
-      },
-    )
-
-    it(
-      'requires confirmation before submitting a REMOVE adjustment',
-      async () => {
-        const user =
-          userEvent.setup()
-
-        mocks.createStockAdjustment
-          .mockResolvedValue({
-            id: 72,
-
-            productId:
-              product.id,
-
-            quantityDelta:
-              -1,
-
-            reason:
-              'Damaged item',
-
-            adjustedBy: 1,
-
-            createdAt:
-              '2026-10-02T02:00:00.000Z',
-          })
-
-        renderPage()
-
-        await user.click(
-          screen.getByRole(
-            'button',
-            {
-              name:
-                'Remove Stock',
-            },
-          ),
-        )
-
-        await user.click(
-          await screen.findByRole(
-            'button',
-            {
-              name: /bath soap/i,
-            },
-          ),
-        )
-
-        await user.type(
-          screen.getByLabelText(
-            'Reason',
-          ),
-          'Damaged item',
-        )
-
-        await user.click(
-          screen.getByRole(
-            'button',
-            {
-              name:
-                'Record Adjustment',
-            },
-          ),
-        )
-
-        let dialog =
-          screen.getByRole(
-            'dialog',
-          )
-
-        expect(
-          within(
-            dialog,
-          ).getByText(
-            'Confirm stock reduction?',
-          ),
-        ).toBeInTheDocument()
-
-        expect(
-          mocks.createStockAdjustment,
-        ).not.toHaveBeenCalled()
-
-        await user.click(
-          within(
-            dialog,
-          ).getByRole(
-            'button',
-            {
-              name:
-                'Cancel',
-            },
-          ),
-        )
-
-        expect(
-          mocks.createStockAdjustment,
-        ).not.toHaveBeenCalled()
-
-        await user.click(
-          screen.getByRole(
-            'button',
-            {
-              name:
-                'Record Adjustment',
-            },
-          ),
-        )
-
-        dialog =
-          screen.getByRole(
-            'dialog',
-          )
-
-        await user.click(
-          within(
-            dialog,
-          ).getByRole(
-            'button',
-            {
-              name:
-                'Record adjustment',
-            },
-          ),
-        )
-
-        await waitFor(
-          () => {
-            expect(
-              mocks.createStockAdjustment,
-            ).toHaveBeenCalledWith(
-              {
-                productId:
-                  31,
-
-                quantityDelta:
-                  -1,
-
-                reason:
-                  'Damaged item',
-              },
-            )
-          },
-        )
-      },
-    )
-  },
-)
-it('validates direct quantities and preserves the reduction confirmation', async () => {
-  const user = userEvent.setup()
-  mocks.createStockAdjustment.mockResolvedValue({ id: 73 })
+it('confirms before taking stock off the record', async () => {
   renderPage()
-  await user.click(await screen.findByRole('button', { name: /bath soap/i }))
-  await user.type(screen.getByLabelText('Reason'), 'Count correction')
-  await user.click(screen.getByRole('button', { name: 'Selected items (1)' }))
-  const quantity = screen.getByLabelText('adjustment quantity')
-  await user.clear(quantity)
-  await user.type(quantity, '11')
-  await user.click(screen.getByRole('button', { name: 'Remove Stock' }))
-  expect(quantity).toHaveValue(1)
-  await user.clear(quantity)
-  await user.type(quantity, '11')
-  expect(screen.getByRole('button', { name: 'Record Adjustment' })).toBeDisabled()
-  await user.clear(quantity)
-  await user.type(quantity, '4')
-  await user.click(screen.getByRole('button', { name: 'Record Adjustment' }))
+  await chooseSoap()
+  await press('Broken')
+  await press('Increase How many')
+  await userEvent.type(panel().getByLabelText('Note (optional)'), 'fell off the shelf')
+  expect(panel().getByText('10 → 8')).toBeInTheDocument()
+  await press('Save correction')
+  const dialog = within(screen.getByRole('dialog'))
+  expect(
+    dialog.getByText(
+      'Bath Soap goes from 10 to 8. Reason: Broken: fell off the shelf.',
+    ),
+  ).toBeInTheDocument()
+  await userEvent.click(dialog.getByRole('button', { name: 'Go back' }))
   expect(mocks.createStockAdjustment).not.toHaveBeenCalled()
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Record adjustment' }))
-  await waitFor(() => expect(mocks.createStockAdjustment).toHaveBeenCalledWith({ productId: 31, quantityDelta: -4, reason: 'Count correction' }))
+
+  await press('Save correction')
+  await confirm()
+  await waitFor(() =>
+    expect(mocks.createStockAdjustment).toHaveBeenCalledWith({
+      productId: 31,
+      quantityDelta: -2,
+      reason: 'Broken: fell off the shelf',
+    }),
+  )
+})
+
+it('says what is missing, and never goes below zero', async () => {
+  renderPage()
+  await chooseSoap()
+  await press('Save correction')
+  expect(panel().getByRole('alert')).toHaveTextContent('Choose what happened first.')
+  await press('Expired')
+  const quantity = panel().getByLabelText('How many')
+  await userEvent.clear(quantity)
+  await userEvent.type(quantity, '11')
+  await press('Save correction')
+  expect(panel().getByRole('alert')).toHaveTextContent('There are only 10 on record.')
+  await press('Counted')
+  await userEvent.type(panel().getByLabelText(/really on the shelf/), '10')
+  await press('Save correction')
+  expect(panel().getByRole('alert')).toHaveTextContent('nothing to correct')
+  expect(mocks.createStockAdjustment).not.toHaveBeenCalled()
+})
+
+it('needs a written reason for Other, which can also add stock', async () => {
+  renderPage()
+  await chooseSoap()
+  await press('Other')
+  await press('Add stock')
+  await press('Save correction')
+  expect(panel().getByRole('alert')).toHaveTextContent('Write down what happened.')
+  await userEvent.type(
+    panel().getByRole('textbox', { name: 'What happened?' }),
+    'Customer returned one',
+  )
+  await press('Save correction')
+  await waitFor(() =>
+    expect(mocks.createStockAdjustment).toHaveBeenCalledWith({
+      productId: 31,
+      quantityDelta: 1,
+      reason: 'Customer returned one',
+    }),
+  )
+})
+
+it('asks for a new count if the stock changed in the meantime', async () => {
+  mocks.refreshSelection.mockResolvedValue([{ ...soap, currentStock: 9 }])
+  const state = renderPage()
+  await chooseSoap()
+  await press('Counted')
+  await userEvent.type(panel().getByLabelText(/really on the shelf/), '9')
+  await press('Save correction')
+  expect(await panel().findByRole('alert')).toHaveTextContent('count again')
+  expect(state.reload).toHaveBeenCalledTimes(1)
+  expect(mocks.createStockAdjustment).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('opens with the product a link asked for', () => {
+  renderPage('/adjustments?products=31')
+  expect(panel().getByRole('heading', { name: 'Bath Soap' })).toBeInTheDocument()
 })

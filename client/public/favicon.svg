@@ -1,12 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
-  <!-- Reuses the parcel symbol and colors from src/components/BrandMark.tsx. -->
-  <rect width="32" height="32" rx="8" fill="#3157a0" />
-  <path
-    transform="translate(4 4)"
-    d="m4 8 8-4 8 4-8 4-8-4Zm0 0v8l8 4 8-4V8M12 12v8M8 6l8 4"
-    stroke="#ffffff"
-    stroke-width="1.6"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- A T for TindaTrack, made of a store awning on its post. Same drawing as
+       src/components/BrandMark.tsx. -->
+  <rect width="32" height="32" rx="6" fill="#3157a0" />
+  <path d="M13 12h6v15h-6z" fill="#f7b82d" />
+  <path d="M3.5 6h5v5a2.5 2.5 0 0 1-5 0zm10 0h5v5a2.5 2.5 0 0 1-5 0zm10 0h5v5a2.5 2.5 0 0 1-5 0z" fill="#c8322b" />
+  <path d="M8.5 6h5v5a2.5 2.5 0 0 1-5 0zm10 0h5v5a2.5 2.5 0 0 1-5 0z" fill="#fff6e3" />
 </svg>

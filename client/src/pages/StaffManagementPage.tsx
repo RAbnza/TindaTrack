@@ -324,7 +324,6 @@ export function StaffManagementPage() {
   return (
     <PageContainer>
       <PageHeader
-        icon="staff"
         title="Staff"
         description="Manage employee accounts and access to TindaTrack."
         actions={
@@ -405,7 +404,7 @@ export function StaffManagementPage() {
                       }),
                     )
                   }
-                  className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  className="min-h-12 w-full rounded-[var(--radius-control)] border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
                 />
               </div>
 
@@ -440,7 +439,7 @@ export function StaffManagementPage() {
                       }),
                     )
                   }
-                  className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  className="min-h-12 w-full rounded-[var(--radius-control)] border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
                 />
               </div>
 
@@ -481,7 +480,7 @@ export function StaffManagementPage() {
                           }),
                         )
                       }
-                      className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
+                      className="min-h-12 w-full rounded-[var(--radius-control)] border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
                     />
 
                     <p className="mt-2 text-xs leading-5 text-muted-foreground">
@@ -527,7 +526,7 @@ export function StaffManagementPage() {
                           }),
                         )
                       }
-                      className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
+                      className="min-h-12 w-full rounded-[var(--radius-control)] border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
                     />
                   </div>
                 </>
@@ -537,7 +536,7 @@ export function StaffManagementPage() {
             {formError && (
               <div
                 role="alert"
-                className="mt-5 rounded-lg border border-destructive/20 bg-destructive-soft p-3 text-sm text-secondary-foreground"
+                className="mt-5 rounded-[var(--radius-control)] border border-destructive/20 bg-destructive-soft p-3 text-sm text-secondary-foreground"
               >
                 {formError}
               </div>
@@ -663,7 +662,7 @@ export function StaffManagementPage() {
           !error &&
           staff.length >
             0 && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="record-grid">
               {staff.map(
                 (member) => (
                   <Card

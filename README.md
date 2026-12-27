@@ -1,818 +1,298 @@
-# TindaTrack
+<p align="center">
+  <img src="client/public/favicon.svg" alt="TindaTrack logo" width="104">
+</p>
 
-TindaTrack is a mobile-first inventory and sales management system built for small local retail stores such as sari-sari stores.
+<h1 align="center">TindaTrack</h1>
 
-The project focuses on inventory correctness, transactional sales, auditability, role-based access, and a practical full-stack deployment rather than broad accounting or e-commerce features.
+<p align="center">Stock, sales and deliveries for small stores, with a record behind every change.</p>
 
-## Live Demo
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" alt="TypeScript 6">
+  <img src="https://img.shields.io/badge/Express-5-444444?logo=express&logoColor=white" alt="Express 5">
+  <img src="https://img.shields.io/badge/PostgreSQL-Prisma%207-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL with Prisma 7">
+  <img src="https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey" alt="License: all rights reserved">
+</p>
 
-**Frontend**
+<p align="center"><a href="https://tindatrack.pages.dev/"><strong>Open the live demo</strong></a> · <a href="#demo-logins">Demo logins</a> · <a href="https://tindatrack-3fuz.onrender.com/health">API health</a></p>
 
-https://tindatrack.pages.dev/
+## Table of Contents
 
-**API Health**
+- [About](#about)
+- [Demo Logins](#demo-logins)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [How It Works](#how-it-works)
+- [Getting Started](#getting-started)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Tech Stack](#tech-stack)
+- [Roadmap](#roadmap)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [License](#license)
+- [Contact](#contact)
+- [Acknowledgments](#acknowledgments)
 
-https://tindatrack-3fuz.onrender.com/health
+## About
 
-### Production Hosting
+**The problem.** In a small store, stock changes all day: a delivery comes in, three bottles are sold, one breaks. When the only record is a number someone types over, nobody can say later why the shelf and the count disagree.
 
-```text
-Frontend
-→ Cloudflare Pages
+**Who it's for.** Small local retail stores, such as sari-sari stores, with an owner and a few staff. Amounts are in Philippine pesos and business days follow Manila time.
 
-Backend
-→ Render
+**What makes it different.**
 
-Database
-→ Neon PostgreSQL
-```
+- **Stock is worked out, not typed in.** There is no stock field to edit. The count is the sum of every recorded delivery, sale and correction.
+- **A sale is all or nothing.** The sale, its items and its stock changes are saved together or not at all. If stock is short, nothing is saved.
+- **The server has the last word.** It sets prices, totals and permissions. The app never decides them on its own.
+- **Mobile first.** Every page works on a phone at the counter as well as on a computer.
 
----
+TindaTrack handles one store. It isn't an accounting system, an online shop, a payroll system or an ERP.
 
-## Demo Login Credentials
+## Demo Logins
 
-The [live demo](https://tindatrack.pages.dev/) demonstrates a single-store inventory and sales management setup. These application accounts are intentionally shared for public demo access. Choose either account depending on the role you want to explore.
+The [live demo](https://tindatrack.pages.dev/) has two shared accounts, one for each role.
 
-| Role | Email | Password |
-|------|-------|----------|
-| Owner | `abainzarendel11@gmail.com` | `qwerty12345` |
-| Staff | `staff01@gmail.com` | `staff012345` |
+| Role | Email | Password | What to try |
+| --- | --- | --- | --- |
+| Owner | `abainzarendel11@gmail.com` | `qwerty12345` | Everything, including products, suppliers, staff, stock corrections, reports and audit history |
+| Staff | `staff01@gmail.com` | `staff012345` | Sales, products and receiving stock |
 
-> **Application demo accounts only:** The Owner email is a real email address of mine, but the password above is **not** its email or Google account password. These passwords apply only to the corresponding TindaTrack demo accounts.
+> [!NOTE]
+> These passwords work only for the TindaTrack demo. The owner email is a real address of mine, but the password above is **not** its email or Google password.
 
-The Owner role includes store management, stock adjustments, reports, and audit history. The Staff role focuses on inventory viewing, sales, and stock receiving. See [Roles](#roles) for more detail.
+> [!IMPORTANT]
+> Everyone shares this demo, and what you record changes it for others. Use sample data only, and don't enter personal, confidential or real business information.
 
-> **Shared demo:** Both roles can record sales and stock receipts, which change demo inventory. The Owner can also manage or deactivate products, suppliers, and staff accounts and adjust stock. Use sample data only; do not enter personal, confidential, or real business information.
+## Screenshots
 
----
+The app screenshots use made-up sample data. All of them are in [`docs/screenshots/`](docs/screenshots/).
 
-## Engineering Guarantees
+**The landing page.** The store opens when the page loads. Scrolling then follows one shelf from the morning delivery to closing, and every bottle drawn is one in stock.
 
-TindaTrack is intentionally designed around a few important invariants.
+| Opening | One day, one shelf |
+| --- | --- |
+| <img src="docs/screenshots/desktop-landing.png" alt="Landing page showing an illustrated sari-sari store under the headline Know what's on the shelf" width="480"> | <img src="docs/screenshots/desktop-landing-story.png" alt="Landing page story at 10:30 AM, with 15 bottles left after a sale of three" width="480"> |
 
-### Inventory is derived, not edited
+**Dashboard and Products.** Today's sales in charts and what needs restocking, then every product on its own bit of shelf.
 
-Product inventory is never stored as a mutable `stock` field.
+| Dashboard | Products |
+| --- | --- |
+| <img src="docs/screenshots/desktop-dashboard.png" alt="Owner dashboard with today's sales, a chart of the last seven days, sales by the hour and best sellers" width="480"> | <img src="docs/screenshots/desktop-products.png" alt="Products page with a drawing, price and stock count for each product" width="480"> |
 
-Current stock is calculated from the stock movement ledger:
+**New Sale and Stock Movements.** Tap products to add them, take payment by cash, GCash or Maya, then see each change in the stock history.
 
-```text
-current_stock =
-SUM(stock_movements.quantity_delta)
-```
+| New Sale | Stock Movements |
+| --- | --- |
+| <img src="docs/screenshots/desktop-new-sale.png" alt="New Sale page with tapped products beside a till showing the total and the change to give back" width="480"> | <img src="docs/screenshots/desktop-movements.png" alt="Stock Movements page listing sales and a correction" width="480"> |
 
-Inventory can only change through traceable business operations:
+**On a phone.**
 
-```text
-Stock Receipt
-→ positive movement
-
-Sale
-→ negative movement
-
-Adjustment In
-→ positive movement
-
-Adjustment Out
-→ negative movement
-```
-
-This prevents inventory from changing without evidence of why it changed.
-
-### Sales are transactional
-
-A sale and its inventory effects are treated as one operation.
-
-Conceptually:
-
-```text
-Begin transaction
-        ↓
-Load authoritative product data
-        ↓
-Validate stock
-        ↓
-Calculate prices and totals
-        ↓
-Create Sale
-        ↓
-Create SaleItems
-        ↓
-Create StockMovements
-        ↓
-Write audit evidence
-        ↓
-Commit
-```
-
-If any required step fails:
-
-```text
-Rollback everything
-```
-
-A partially recorded sale must never exist.
-
-### The server owns prices and totals
-
-The client submits:
-
-```text
-productId
-quantity
-paymentMethod
-```
-
-The server reloads authoritative product prices and calculates:
-
-```text
-unit price
-line totals
-sale total
-```
-
-Client-calculated totals are never trusted.
-
-### Insufficient stock aborts the sale
-
-A sale cannot commit when the required inventory is unavailable.
-
-The sale, sale items, and stock movements are rolled back together.
-
-### Historical prices are preserved
-
-`SaleItem.unit_price` stores the price used when the transaction occurred.
-
-Changing a product's current selling price does not rewrite historical sales.
-
-### Authorization is enforced by the API
-
-TindaTrack supports:
-
-```text
-OWNER
-STAFF
-```
-
-Frontend route protection improves the user experience, but the backend remains the actual authorization boundary.
-
-OWNER-only operations are enforced on the API.
-
----
+| Landing page | Dashboard | New Sale |
+| --- | --- | --- |
+| <img src="docs/screenshots/phone-landing.png" alt="Landing page on a phone" width="220"> | <img src="docs/screenshots/phone-dashboard.png" alt="Dashboard on a phone" width="220"> | <img src="docs/screenshots/phone-new-sale.png" alt="New Sale page on a phone" width="220"> |
 
 ## Features
 
-### Public
+- **Selling:** tap a product to add it and tap again for one more. The till stays in view with the total, the payment by cash, GCash or Maya, and the change to give back. Receipts can be printed.
+- **Products:** price and current stock for every product, search by name or code, category buttons, and low-stock warnings set for each product.
+- **Receiving:** supplier deliveries with the quantity and cost of each item. One button on the dashboard starts a delivery with everything that is running low.
+- **Stock corrections (owner):** say what happened, such as a new count or a broken, expired or used item. The app works out the difference and records the reason.
+- **Dashboard:** for the owner, the last seven days, sales by the hour, best sellers and how people paid. Everyone sees what needs restocking.
+- **Unfinished work is kept:** a half-done sale, delivery or correction is still there after you open another page or refresh, until you sign out or close the tab.
+- **Management (owner):** products, suppliers and staff accounts. Records with history are deactivated rather than deleted.
+- **Reports (owner):** daily sales, which you can print, save as PDF or export as CSV.
+- **History (owner):** every stock movement and an audit log, showing who did what and when.
+- **Roles:** staff see what they need for daily work, and the server enforces it.
+- **First-time setup:** a new installation asks for the owner account before anything else.
+- **Sari-sari store look:** the landing page, sign-in and app share one painted store. Small drawings show what kind of product each one is, based on its category.
+- **Landing page:** an animated store that stays still for visitors who prefer reduced motion. Its demo buttons fill in the sign-in form for you.
 
-- Public landing page
-- First-owner setup
-- Login
-- Authentication persistence
+## How It Works
 
-### Operations
+**Stock is a ledger.** Every change is a stock movement with a signed quantity, linked to the sale, receipt or adjustment that caused it. Current stock is their sum:
 
-- Role-aware dashboard
-- Inventory view
-- New sale
-- Stock receiving
-- Stock adjustment
-- Low-stock visibility
+| Movement | Change | Stock |
+| --- | --- | --- |
+| Opening stock | | 6 |
+| Stock receipt | +12 | 18 |
+| Sale | −3 | 15 |
+| Adjustment out, "Broken bottle" | −1 | **14** |
 
-### Management
+**A sale is one transaction.** The app sends only the products, quantities and payment method. The server loads the current prices, checks the stock, works out the totals, then saves the sale, its items, the stock movements and the audit record together. If any step fails, all of it is undone. Each sale item keeps the price it was sold at, so a later price change never rewrites an old sale.
 
-OWNER users can manage:
+**Two roles.** The API checks the role on every restricted action. Hiding a page in the app is only a convenience.
 
-- Products
-- Suppliers
-- Staff accounts
+| | Owner | Staff |
+| --- | :---: | :---: |
+| Dashboard, sales, receiving, viewing products | ✓ | ✓ |
+| Editing products, suppliers, staff accounts | ✓ | |
+| Sales totals and charts | ✓ | |
+| Stock corrections | ✓ | |
+| Reports, stock movements, audit history | ✓ | |
 
-Historical entities are generally deactivated rather than deleted when preserving transaction history matters.
+<details>
+<summary>How the server is organized</summary>
 
-### Evidence and Reporting
-
-- Daily Sales report
-- Stock movement history
-- Audit history
-- Server-derived inventory state
-
-### Output
-
-- Printable sale receipts
-- Daily Sales print / Save as PDF
-- Daily Sales CSV export
-
----
-
-## Roles
-
-### OWNER
-
-The OWNER has access to store-wide management and evidence features, including:
-
-- product management
-- supplier management
-- staff management
-- stock adjustments
-- reports
-- movement history
-- audit history
-- store-wide dashboard information
-
-### STAFF
-
-STAFF users focus on daily operations such as:
-
-- inventory viewing
-- sales
-- stock receiving
-- role-appropriate dashboard information
-
-Restricted actions are enforced by backend RBAC.
-
----
-
-## Tech Stack
-
-### Frontend
-
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- React Router
-- Vitest
-- React Testing Library
-
-### Backend
-
-- Node.js
-- Express
-- TypeScript
-- Zod
-- JOSE JWT authentication
-- Vitest
-- Supertest
-
-### Database
-
-- PostgreSQL
-- Prisma ORM
-- Prisma PostgreSQL adapter
-
-### Deployment
-
-- Cloudflare Pages
-- Render
-- Neon PostgreSQL
-
----
-
-## System Architecture
-
-TindaTrack is intentionally implemented as a modular monolith.
+TindaTrack is a modular monolith. A request passes through these layers in order:
 
 ```text
-React / TypeScript
-        ↓
-HTTP API
-        ↓
-Express Routes
-        ↓
-Validation
-        ↓
-Authentication / RBAC
-        ↓
-Services
-        ↓
-Repositories
-        ↓
-Prisma
-        ↓
-PostgreSQL
+routes → validation → authentication and roles → services → repositories → Prisma → PostgreSQL
 ```
 
-Responsibilities are separated without introducing unnecessary distributed-system complexity.
+Business and transaction rules live in the services. Sign-in uses JWT bearer tokens, and the server checks on protected requests that the user is still active, so a deactivated account loses access. Money is stored as `NUMERIC(12,2)`, never floating point, and foreign keys on transaction records generally use `ON DELETE RESTRICT`.
 
-The backend follows the general flow:
+The tables, constraints and relationships are in [Database design](docs/database-design.md) and the [ERD](docs/erd.md).
 
-```text
-routes
-→ validation
-→ authentication / authorization
-→ services
-→ repositories
-→ database
-```
+</details>
 
-Business transaction rules belong in the service layer rather than controllers or frontend code.
+## Getting Started
 
----
+### Prerequisites
 
-## Inventory Model
+- [Node.js](https://nodejs.org/) **24.15** or a newer 24.x release, with npm. Production runs on Node 24.
+- [PostgreSQL](https://www.postgresql.org/), with an empty database such as `tindatrack_dev`.
 
-Inventory is modeled as a ledger.
-
-The main record is:
-
-```text
-StockMovement
-```
-
-Each movement contains a signed quantity delta.
-
-Examples:
-
-```text
-Receipt
-+10
-
-Sale
--3
-
-Adjustment In
-+2
-
-Adjustment Out
--1
-```
-
-Current stock is therefore:
-
-```text
-10 - 3 + 2 - 1 = 8
-```
-
-There is deliberately no editable:
-
-```text
-Product.stock
-```
-
-field.
-
-Each movement is linked back to the business event that caused it, such as:
-
-```text
-SaleItem
-StockReceiptItem
-StockAdjustment
-```
-
-This provides traceability between inventory state and operational evidence.
-
----
-
-## Transaction Integrity
-
-Sales are one of the most important transactional boundaries in TindaTrack.
-
-The server performs the sale using authoritative data rather than trusting client calculations.
-
-Conceptually:
-
-```text
-Begin transaction
-        ↓
-Load requested products
-        ↓
-Reject missing or inactive products
-        ↓
-Read authoritative selling prices
-        ↓
-Calculate line totals
-        ↓
-Calculate server total
-        ↓
-Calculate current inventory
-        ↓
-Reject insufficient stock
-        ↓
-Create Sale
-        ↓
-Create SaleItems
-        ↓
-Create matching StockMovements
-        ↓
-Create audit evidence
-        ↓
-Commit
-```
-
-Any failure causes the transaction to roll back.
-
-This protects against states such as:
-
-```text
-Sale exists
-but inventory did not decrease
-```
-
-or:
-
-```text
-Inventory decreased
-but SaleItem creation failed
-```
-
-Concurrency-sensitive inventory behavior is also covered by backend tests.
-
----
-
-## Data Model
-
-The core domain includes:
-
-```text
-User
-Product
-Supplier
-
-StockReceipt
-StockReceiptItem
-
-Sale
-SaleItem
-
-StockAdjustment
-
-StockMovement
-
-AuditLog
-```
-
-Money is stored using PostgreSQL:
-
-```text
-NUMERIC(12,2)
-```
-
-rather than floating-point database types.
-
-Transaction-related foreign keys generally use:
-
-```text
-ON DELETE RESTRICT
-```
-
-to protect historical evidence.
-
----
-
-## Authentication
-
-TindaTrack uses JWT bearer authentication.
-
-```text
-Login
-        ↓
-Server authenticates credentials
-        ↓
-Server issues JWT
-        ↓
-Frontend stores authentication session
-        ↓
-Requests send:
-
-Authorization: Bearer <token>
-```
-
-The server re-validates authenticated users and their active state for protected requests.
-
-An inactive user therefore loses access rather than retaining authorization indefinitely from stale client state.
-
----
-
-## Local Development
-
-### Requirements
-
-Install:
-
-- Node.js
-- npm
-- PostgreSQL
-
-Clone the repository and install workspace dependencies:
+### Installation
 
 ```bash
+git clone https://github.com/RAbnza/TindaTrack.git
+cd TindaTrack
 npm install
 ```
 
-### Server Environment
-
-Copy:
-
-```text
-server/.env.example
-```
-
-to:
-
-```text
-server/.env
-```
-
-Configure at least:
-
-```env
-DATABASE_URL="postgresql://..."
-JWT_SECRET="..."
-PORT=3000
-CLIENT_ORIGIN="http://localhost:5173"
-```
-
-Use a dedicated local PostgreSQL database such as:
-
-```text
-tindatrack_dev
-```
-
-### Client Environment
-
-The frontend can use the existing Vite development proxy, so a client `.env` is optional for normal local development.
-
-If used:
-
-```env
-VITE_API_BASE_URL=""
-```
-
-The Vite development server proxies `/api` requests to the local Express server.
-
-### Generate Prisma Client
-
-From the repository root:
+Copy `server/.env.example` to `server/.env`, then set `DATABASE_URL` and `JWT_SECRET` (see [Configuration](#configuration)). Prepare the database:
 
 ```bash
 npm run db:generate --workspace server
-```
-
-### Apply Development Migrations
-
-From the `server/` directory:
-
-```bash
+cd server
 npx prisma migrate dev --config prisma7.config.ts
+cd ..
 ```
 
-`prisma migrate dev` is development-only.
-
-Production uses:
-
-```text
-prisma migrate deploy
-```
-
-### Optional Development Seed
-
-```bash
-npm run db:dev:seed --workspace server
-```
-
-### Start the Backend
-
-From the repository root:
+Start the server and the app in two terminals:
 
 ```bash
 npm run dev:server
 ```
 
-### Start the Frontend
-
-In a second terminal:
-
 ```bash
 npm run dev:client
 ```
 
-The default local development URLs are:
+Open `http://localhost:5173`. An empty database takes you to setup, where you create the owner account. To start with sample products and accounts instead, run `npm run db:dev:seed --workspace server` first.
 
-```text
-Frontend
-http://localhost:5173
+## Usage
 
-Backend
-http://localhost:3000
-```
+Run these from the repository root.
 
----
+| Task | Command |
+| --- | --- |
+| Start the server | `npm run dev:server` |
+| Start the app | `npm run dev:client` |
+| Add sample data | `npm run db:dev:seed --workspace server` |
+| Run all tests | `npm run test` |
+| Run only the app's tests | `npm run test --workspace client` |
+| Run only the server's tests | `npm run test --workspace server` |
+| Check the app's code style | `npm run lint` |
+| Build both | `npm run build` |
+| Apply migrations in production | `npm run db:migrate:deploy` |
 
-## Environment Configuration
+The server tests need their own PostgreSQL database. Copy `server/.env.test.example` to `server/.env.test` and point it at a database whose name ends in `_test`. The tests refuse to run against any other name, which protects your development data.
 
-### Backend
+<details>
+<summary>What the tests cover</summary>
 
-The server uses:
+- **Server:** validation, sign-in, roles, receipts, adjustments, sales, stock checks, rollback when stock is short, sales made at the same time, and reports.
+- **App:** routing and roles, setup, login, the landing page and its demo logins, sales and receipts, change, unfinished work, receiving, stock corrections, staff management and pagination.
 
-```text
-DATABASE_URL
-JWT_SECRET
-CLIENT_ORIGIN
-PORT
-NODE_ENV
-```
+</details>
 
-Production startup validates required configuration and fails clearly when required values are missing or invalid.
+## Configuration
 
-### Frontend
+The server reads these from `server/.env` and refuses to start if one is missing or invalid.
 
-The production frontend uses:
+| Name | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string. |
+| `JWT_SECRET` | Yes | Signs the login tokens. At least 32 characters; use a long random value. |
+| `CLIENT_ORIGIN` | In production | The app's address, which is allowed to call the API. |
+| `PORT` | No | The server's port. Defaults to `3000`. |
+| `NODE_ENV` | No | `development` (default), `test` or `production`. |
 
-```text
-VITE_API_BASE_URL
-```
+The app has one setting, and it's optional during development because Vite forwards `/api` to the local server.
 
-This value points to the deployed Express API.
+| Name | Required | Purpose |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | In production | The deployed API's address. It becomes part of the public app, so never put a secret in a `VITE_` value. |
 
-`VITE_*` values are embedded into the frontend bundle and must never contain secrets.
+## Tech Stack
 
----
+| Area | Technology |
+| --- | --- |
+| App | React 19, TypeScript, Vite, Tailwind CSS 4, React Router 7 |
+| Landing page motion | anime.js 5, loaded only on the landing page |
+| Server | Node.js, Express 5, TypeScript, Zod, JOSE for JWT |
+| Database | PostgreSQL with Prisma 7 |
+| Testing | Vitest, React Testing Library, Supertest |
+| Hosting | Cloudflare Pages (app), Render (server), Neon (PostgreSQL) |
 
-## Testing
-
-TindaTrack uses separate backend and frontend test suites because they protect different responsibilities.
-
-Run all tests from the repository root:
-
-```bash
-npm run test
-```
-
-### Backend Tests
-
-Backend tests focus on system and business integrity, including areas such as:
-
-- API validation
-- authentication
-- authorization / RBAC
-- stock receipts
-- stock adjustments
-- sales
-- inventory behavior
-- insufficient-stock rollback
-- transaction integrity
-- concurrency-sensitive sale behavior
-- reporting and evidence behavior
-
-Integration tests use a dedicated PostgreSQL test database.
-
-The test setup refuses to run against a database whose name does not end in:
-
-```text
-_test
-```
-
-to reduce the risk of destructive test operations against development data.
-
-### Frontend Tests
-
-Frontend tests focus on critical user workflows rather than visual implementation details.
-
-Current coverage includes:
-
-- root/setup/auth routing
-- OWNER vs STAFF route behavior
-- landing page navigation
-- login success, loading, and errors
-- sale request integrity
-- server-authoritative receipt rendering
-- receipt printing trigger
-- stock receiving
-- unit-cost validation
-- stock adjustments
-- destructive confirmation behavior
-- staff management confirmation behavior
-
-The frontend tests intentionally avoid assertions based on Tailwind class names or responsive layout implementation.
-
-### Other Validation
-
-Build both workspaces:
-
-```bash
-npm run build
-```
-
-Run frontend linting:
-
-```bash
-npm run lint
-```
-
----
-
-## Deployment
-
-Production uses:
-
-```text
-Cloudflare Pages
-→ React/Vite frontend
-
-Render
-→ Node/Express backend
-
-Neon PostgreSQL
-→ production database
-```
-
-The backend build runs committed Prisma migrations using:
-
-```bash
-npm run db:migrate:deploy --workspace server
-```
-
-Render uses:
-
-```text
-GET /health
-```
-
-as the API health-check endpoint. A scheduled job also requests it every 13 minutes, because Render's free web services sleep after 15 minutes without traffic.
-
-The Cloudflare Pages deployment supports React Router SPA deep links, including direct requests and refreshes on routes such as:
-
-```text
-/inventory
-/reports
-/sales/new
-```
-
-For the complete deployment setup, see:
-
-[`docs/deployment.md`](docs/deployment.md)
-
----
-
-## Project Scope
-
-TindaTrack intentionally focuses on the operational core of a small retail store.
-
-### Included
-
-- inventory tracking
-- sales
-- receiving
-- stock adjustments
-- products
-- suppliers
-- staff users
-- RBAC
-- reporting
-- audit evidence
-- printable operational output
-
-### Non-Goals
-
-The current project intentionally does not attempt to become:
-
-- a full accounting system
-- an e-commerce storefront
-- a payroll system
-- a multi-tenant SaaS platform
-- a barcode hardware platform
-- a microservice architecture
-- an ERP
-
-These features would add complexity without strengthening the main engineering goals of the project.
-
----
-
-## Documentation
-
-More detailed design documentation is available under `docs/`.
-
-- [`Database Design`](docs/database-design.md) — schema rules, constraints, indexes, numeric types, and enforcement layers
-- [`Domain Model`](docs/domain-model.md) — business concepts and relationships
-- [`ERD`](docs/erd.md) — entity relationships
-- [`Project Stories`](docs/project-stories.md) — functional scope and workflows
-- [`UI Workspace`](docs/ui-workspace.md) — application workspace and interaction structure
-- [`UI Color Theme`](docs/ui-color-theme.md) — semantic visual system and design tokens
-- [`Deployment`](docs/deployment.md) — Cloudflare Pages, Render, Neon PostgreSQL, environment configuration, migrations, health checks, and SPA behavior
-
----
-
-## Repository Structure
+<details>
+<summary>Repository structure</summary>
 
 ```text
 TindaTrack/
-├── client/
-│   └── React + TypeScript frontend
-│
-├── server/
-│   ├── prisma/
-│   └── Node + Express + Prisma backend
-│
-├── docs/
-│   └── architecture and design documentation
-│
-├── package.json
-└── README.md
+├── client/             React app
+│   └── src/
+│       ├── components/ shared parts, including the store drawings
+│       ├── features/   code grouped by feature, including the landing page
+│       └── pages/      one file per page
+├── server/             Express API
+│   ├── prisma/         schema and migrations
+│   └── src/
+│       ├── routes/
+│       ├── services/
+│       └── repositories/
+└── docs/               design and deployment documents
 ```
 
----
+</details>
 
-## Status
+## Roadmap
 
-TindaTrack has completed its core MVP implementation and production deployment.
+- [x] Products, sales, receiving and stock corrections
+- [x] Suppliers and staff accounts with owner and staff roles
+- [x] Daily sales reports, stock history and audit history
+- [x] Deployment to Cloudflare Pages, Render and Neon
+- [x] Animated landing page, with the app and sign-in redesigned to match
+- [x] Tap-to-add selling and receiving, and a dashboard with charts
+- [ ] The next version: not planned yet
 
-The current system includes the inventory, receiving, sales, adjustment, reporting, audit, role-management, testing, and deployment foundations required for the intended portfolio scope.
+Accounting, an online shop, payroll, several stores in one account and barcode hardware are left out on purpose.
+
+## Documentation
+
+- [Project stories](docs/project-stories.md): what the app does, by workflow
+- [Domain model](docs/domain-model.md): the business concepts and how they relate
+- [Database design](docs/database-design.md) and [ERD](docs/erd.md)
+- [Deployment](docs/deployment.md): Cloudflare Pages, Render, Neon, migrations and health checks
+- [Workspace layout](docs/ui-workspace.md) and [workflows and pagination](docs/ui-workflows-and-pagination.md)
+- [Color theme](docs/ui-color-theme.md), [typography](docs/project-typography%20system.md) and [visual refinement](docs/ui-refinement.md)
+
+## Contributing
+
+This is a personal project. Bug reports and suggestions are welcome as [GitHub issues](https://github.com/RAbnza/TindaTrack/issues).
+
+## License
+
+This repository has no license file, so default copyright applies: all rights reserved. The Archivo font is under the SIL Open Font License, and anime.js is under the MIT License.
+
+## Contact
+
+Rendel Abainza: [github.com/RAbnza](https://github.com/RAbnza)
+
+## Acknowledgments
+
+- [React](https://react.dev), [Express](https://expressjs.com) and [Prisma](https://www.prisma.io), which the app is built on.
+- [anime.js](https://animejs.com), which moves the landing page.
+- [Archivo](https://fonts.google.com/specimen/Archivo) by Omnibus-Type, used for the sign lettering.

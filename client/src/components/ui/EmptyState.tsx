@@ -5,7 +5,7 @@ import type {
 import {
   Card,
 } from './Card'
-import { IconTile } from './IconTile'
+import { Cat } from '../store/Goods'
 
 type EmptyStateProps = {
   title: string
@@ -20,7 +20,9 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <Card className="empty-state border-dashed px-6 py-10 text-center">
-      <IconTile icon="empty" tone="neutral" className="mx-auto mb-4" />
+      <div className="empty-shelf">
+        <Cat />
+      </div>
       <h2 className="text-base font-semibold text-foreground">
         {title}
       </h2>

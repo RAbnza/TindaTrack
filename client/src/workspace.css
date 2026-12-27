@@ -4,7 +4,7 @@
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--input);
-    border-radius: 0.5rem;
+    border-radius: var(--radius-control);
     background: var(--card);
     color: var(--foreground);
     outline: none;
@@ -25,10 +25,13 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 1rem 0.75rem;
     padding: 0.75rem 1rem;
     border-top: 1px solid var(--border);
     background: var(--surface-tint);
+  }
+  .pagination-bar > div {
+    flex-wrap: wrap;
   }
   .table-scroll {
     overflow: auto;
@@ -58,8 +61,12 @@
     border-bottom: 1px solid var(--border);
     vertical-align: top;
   }
-  .data-table tbody tr:hover {
+  .data-table tbody tr:hover,
+  .data-table tbody tr:focus-within {
     background: var(--surface-tint);
+  }
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
   }
   .data-table td {
     min-width: 7rem;
@@ -78,122 +85,21 @@
     color: var(--primary);
     font-weight: 500;
   }
-  .workspace-switcher {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface-tint);
+  /* The till: a receipt with torn edges. */
+  .receipt-shadow {
+    padding: 1.25rem 1rem;
+    filter: drop-shadow(0 1px 2px rgb(42 26 20 / 0.25));
   }
-  .browser-filters {
-    display: grid;
-    gap: 0.75rem;
-    background: var(--surface-tint);
-    border-bottom: 1px solid var(--border);
-  }
-  .bounded-list {
-    max-height: 30rem;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-  }
-  .browser-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.875rem 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .browser-row > div:nth-child(2) {
-    text-align: left;
-    grid-row: 2;
-  }
-  .browser-row > button {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-  .browser-row:hover {
-    background: var(--surface-tint);
-  }
-  .browser-row.is-selected {
-    background: var(--accent);
-    box-shadow: inset 3px 0 var(--primary);
-  }
-  .selected-item-row {
-    padding: 1rem;
-    border-bottom: 1px solid var(--border);
+  .receipt-paper {
+    --tooth: 0.75rem;
+    padding: 1.75rem 1.25rem;
     background: var(--card);
-  }
-  .selected-item-fields {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 0.75rem;
-    margin-top: 0.75rem;
-  }
-  .selected-item-fields > .cost-field {
-    flex: 1;
-    min-width: 8rem;
-    max-width: 12rem;
-  }
-  .transaction-summary {
-    color: var(--foreground);
-    background: var(--surface-tint);
-  }
-  .transaction-summary-inline {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    box-shadow: var(--surface-shadow);
-  }
-  .summary-facts {
-    display: grid;
-    gap: 0.625rem;
-    padding-block: 1rem;
-  }
-  .summary-details {
-    max-height: min(14rem, 25dvh);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .summary-facts > div {
-    display: flex;
-    align-items: start;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-  .summary-facts dt {
-    color: var(--secondary-foreground);
-  }
-  .summary-facts dd {
-    text-align: right;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-  }
-  .summary-total {
-    border-block: 1px solid var(--border);
-    padding-block: 1rem;
-    margin-block: 0.75rem;
-  }
-  .summary-total strong {
-    display: block;
-    margin-top: 0.25rem;
-    font-size: 1.875rem;
-    color: var(--primary);
-    font-variant-numeric: tabular-nums;
-  }
-  .summary-help {
-    margin-block: 0.75rem;
-    font-size: 0.75rem;
-    color: var(--secondary-foreground);
-  }
-  .workflow-setup {
-    display: grid;
-    gap: 1rem;
-    padding: 1rem;
-    background: var(--surface-tint);
+    mask:
+      linear-gradient(#000 0 0) 0 50% / 100% calc(100% - var(--tooth)) no-repeat,
+      conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) 0 0 /
+        var(--tooth) calc(var(--tooth) / 2) repeat-x,
+      conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 0 100% /
+        var(--tooth) calc(var(--tooth) / 2) repeat-x;
   }
   .history-filters {
     display: grid;
@@ -202,54 +108,12 @@
     background: var(--surface-tint);
   }
   @container page (min-width: 30rem) {
-    .browser-filters {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-    }
-    .browser-row {
-      grid-template-columns: minmax(0, 1fr) auto auto;
-    }
-    .browser-row > div:nth-child(2) {
-      grid-row: auto;
-      text-align: right;
-    }
-    .browser-row > button {
-      grid-column: auto;
-      grid-row: auto;
-    }
-    .workflow-setup {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
     .history-filters {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 1279px) {
-    .transaction-summary-inline .summary-details[data-expanded='false'] {
-      display: none;
-    }
-    .transaction-summary-inline .summary-total {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding-block: 0.5rem;
-      margin-block: 0.5rem;
-    }
-    .transaction-summary-inline .summary-total strong {
-      font-size: 1.5rem;
-    }
-    .transaction-summary-inline {
-      padding: 0.75rem 1rem;
-    }
-  }
-  @media (min-width: 1280px) {
-    .summary-toggle {
-      display: none;
-    }
-  }
   @media print {
-    .table-scroll,
-    .bounded-list {
+    .table-scroll {
       max-height: none;
       overflow: visible;
     }

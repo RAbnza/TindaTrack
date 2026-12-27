@@ -17,6 +17,8 @@ import {
 
 afterEach(() => {
   cleanup()
+  // Unfinished work is kept here, and shouldn't leak into the next test.
+  sessionStorage.clear()
 })
 
 if (

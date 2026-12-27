@@ -16,10 +16,8 @@ import {
 } from '../api/setup.api'
 
 import { AuthPageLayout } from '../components/layout/AuthPageLayout'
-import { Badge, Button } from '../components/ui'
+import { Button } from '../components/ui'
 import { Input } from '../components/ui/Field'
-import { AppIcon } from '../components/AppIcon'
-import { IconTile } from '../components/ui/IconTile'
 
 export function SetupPage() {
   const navigate =
@@ -135,18 +133,15 @@ export function SetupPage() {
 
   return (
     <AuthPageLayout>
-      <div className="mb-6">
-        <div className="mb-4 flex items-center justify-between gap-3"><IconTile icon="shield" /><Badge variant="primary">Initial setup</Badge></div>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight">Set up your store</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Create the first owner account. You'll use this account to manage
-          products, suppliers, staff, and store operations.
-        </p>
-      </div>
+      <h1 className="sign">Set up your store</h1>
+      <p className="mt-3 mb-6 text-secondary-foreground">
+        Create the owner account. You’ll sign in with it to manage products,
+        suppliers and staff.
+      </p>
 
       <form className="space-y-5" onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="owner-name" className="mb-2 block text-sm font-medium text-secondary-foreground">
+          <label htmlFor="owner-name" className="mb-2 block text-sm font-medium">
             Owner name
           </label>
           <Input
@@ -161,7 +156,7 @@ export function SetupPage() {
           />
         </div>
         <div>
-          <label htmlFor="setup-email" className="mb-2 block text-sm font-medium text-secondary-foreground">
+          <label htmlFor="setup-email" className="mb-2 block text-sm font-medium">
             Email
           </label>
           <Input
@@ -177,7 +172,7 @@ export function SetupPage() {
           />
         </div>
         <div>
-          <label htmlFor="setup-password" className="mb-2 block text-sm font-medium text-secondary-foreground">
+          <label htmlFor="setup-password" className="mb-2 block text-sm font-medium">
             Password
           </label>
           <Input
@@ -195,7 +190,7 @@ export function SetupPage() {
           <p id="password-hint" className="mt-2 text-xs text-muted-foreground">Use at least 8 characters.</p>
         </div>
         <div>
-          <label htmlFor="confirm-password" className="mb-2 block text-sm font-medium text-secondary-foreground">
+          <label htmlFor="confirm-password" className="mb-2 block text-sm font-medium">
             Confirm password
           </label>
           <Input
@@ -211,16 +206,14 @@ export function SetupPage() {
           />
         </div>
         {error && (
-          <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive-soft px-4 py-3 text-sm text-secondary-foreground">
+          <div role="alert" className="rounded-[var(--radius-control)] border border-destructive/20 bg-destructive-soft px-4 py-3 text-sm text-secondary-foreground">
             {error}
           </div>
         )}
-        <Button type="submit" loading={isSubmitting} className="min-h-12 w-full rounded-lg">
-          {!isSubmitting && <AppIcon name="user" />}
+        <Button type="submit" loading={isSubmitting} className="w-full">
           {isSubmitting ? 'Creating owner...' : 'Create Owner Account'}
         </Button>
       </form>
-      <p className="auth-assurance"><AppIcon name="shield" />Once created, sign in with your owner account.</p>
     </AuthPageLayout>
   )
 }

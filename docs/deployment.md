@@ -166,7 +166,6 @@ Examples include:
 
 ```text
 /dashboard
-/inventory
 /products
 /suppliers
 /staff
@@ -817,7 +816,7 @@ Verify:
 Directly open and refresh routes such as:
 
 ```text
-/inventory
+/products
 /reports
 /sales/new
 ```

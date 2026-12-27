@@ -1,18 +1,30 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { AuthContext } from '../auth/auth-context'
 import { AppShell } from '../components/AppShell'
 import { getDashboard } from '../api/dashboard.api'
+import { createProduct, getProducts, updateProduct } from '../api/products.api'
+import { getDailySales } from '../api/reports.api'
+import { browseDailySales } from '../api/workspace.api'
 import { createInitialOwner } from '../api/setup.api'
 import { DashboardPage } from '../pages/DashboardPage'
-import { InventoryPage } from '../pages/InventoryPage'
+import { ProductsPage } from '../pages/ProductsPage'
 import { SetupPage } from '../pages/SetupPage'
 import type { Product } from '../types/product'
 import type { UserRole } from '../types/auth'
-import { renderWithRouter } from './test-utils'
+import type { DashboardResponse } from '../types/dashboard'
+import type { DailySalesReport } from '../types/report'
+import { productsState, renderWithRouter } from './test-utils'
 
 vi.mock('../api/dashboard.api', () => ({ getDashboard: vi.fn() }))
+vi.mock('../api/products.api', () => ({
+  createProduct: vi.fn(),
+  getProducts: vi.fn(),
+  updateProduct: vi.fn(),
+}))
+vi.mock('../api/reports.api', () => ({ getDailySales: vi.fn() }))
+vi.mock('../api/workspace.api', () => ({ browseDailySales: vi.fn() }))
 vi.mock('../api/setup.api', () => ({ createInitialOwner: vi.fn() }))
 beforeEach(() => vi.clearAllMocks())
 
@@ -61,137 +73,198 @@ function renderWorkspace(
   )
 }
 
-it.each(['OWNER', 'STAFF'] as const)(
-  'preserves dashboard data and quick-action access for %s',
-  async (role) => {
-    vi.mocked(getDashboard).mockResolvedValue(
-      role === 'OWNER'
-        ? {
-            role,
-            date: '2026-10-02',
-            metrics: {
-              salesCount: 14,
-              totalSalesAmount: '1840.50',
-              lowStockCount: 1,
-              outOfStockCount: 0,
-              activeProductCount: 82,
-              activeStaffCount: 3,
-            },
-            lowStockProducts: [products[0]],
-          }
-        : {
-            role,
-            date: '2026-10-02',
-            metrics: {
-              mySalesCount: 7,
-              lowStockCount: 1,
-              outOfStockCount: 0,
-              activeProductCount: 82,
-            },
-            lowStockProducts: [products[0]],
-          },
-    )
-    renderWorkspace(<DashboardPage />, role, '/dashboard')
-    const content = screen.getByRole('main')
-    const actions = await screen.findByRole('region', { name: 'Quick actions' })
-    expect(getDashboard).toHaveBeenCalledTimes(1)
-    expect(
-      within(content)
-        .getByRole('heading', { name: 'Active products' })
-        .closest('.ui-card'),
-    ).toHaveTextContent('82')
-    expect(
-      within(actions).getByRole('link', { name: 'New Sale' }),
-    ).toHaveAttribute('href', '/sales/new')
-    expect(
-      within(actions).getByRole('link', { name: 'Receive Stock' }),
-    ).toHaveAttribute('href', '/receiving')
-    if (role === 'OWNER') {
-      expect(
-        within(content)
-          .getByRole('heading', { name: "Today's sales" })
-          .closest('.ui-card'),
-      ).toHaveTextContent('1,840.50')
-      expect(
-        within(actions).getByRole('link', { name: 'Adjust Stock' }),
-      ).toHaveAttribute('href', '/adjustments')
-      expect(
-        within(actions).getByRole('link', { name: 'Reports' }),
-      ).toHaveAttribute('href', '/reports')
-    } else {
-      expect(
-        within(content)
-          .getByRole('heading', { name: "Sales you've recorded" })
-          .closest('.ui-card'),
-      ).toHaveTextContent('7')
-      expect(
-        within(content).queryByRole('heading', { name: "Today's sales" }),
-      ).not.toBeInTheDocument()
-      expect(
-        within(actions).queryByRole('link', { name: 'Adjust Stock' }),
-      ).not.toBeInTheDocument()
-      expect(
-        within(actions).queryByRole('link', { name: 'Reports' }),
-      ).not.toBeInTheDocument()
-    }
-    fireEvent.click(
-      within(content).getByRole('button', {
-        name: 'View stock details for Milk',
-      }),
-    )
-    const details = await screen.findByRole('dialog', {
-      name: 'Workspace details',
-    })
-    expect(
-      within(details).getByRole('heading', { name: 'Milk' }),
-    ).toBeInTheDocument()
-  },
-)
+const report: DailySalesReport = {
+  date: '2026-10-02',
+  saleCount: 2,
+  totalSalesAmount: '170.00',
+  // 7:10 and 7:40 in the morning in Manila.
+  sales: [
+    ['2026-10-01T23:10:00Z', 'CASH', 1, 'Milk', 1, '85.00'],
+    ['2026-10-01T23:40:00Z', 'GCASH', 2, 'Rice', 5, '85.00'],
+  ].map(([createdAt, paymentMethod, productId, productName, quantity, total], i) => ({
+    id: i + 1,
+    createdAt,
+    paymentMethod,
+    recordedBy: { id: 1, name: 'Alex' },
+    totalAmount: total,
+    items: [{ productId, productName, quantity, unitPrice: '17.00', lineTotal: total }],
+  })) as DailySalesReport['sales'],
+}
 
-it('preserves inventory name/SKU search, the stock filter, and product detail selection', async () => {
-  renderWorkspace(
-    <InventoryPage
-      products={products}
-      isLoading={false}
-      error={null}
-      reload={async () => {}}
-    />,
-    'OWNER',
-    '/inventory',
+function mockDashboard(role: UserRole) {
+  const shared = { lowStockCount: 1, outOfStockCount: 0, activeProductCount: 82 }
+  vi.mocked(getDashboard).mockResolvedValue({
+    role,
+    date: '2026-10-02',
+    metrics:
+      role === 'OWNER'
+        ? { ...shared, salesCount: 2, totalSalesAmount: '170.00', activeStaffCount: 3 }
+        : { ...shared, mySalesCount: 7 },
+    lowStockProducts: [products[0]],
+  } as DashboardResponse)
+  vi.mocked(getProducts).mockResolvedValue(products)
+  vi.mocked(getDailySales).mockResolvedValue(report)
+  vi.mocked(browseDailySales).mockImplementation(async ({ date }) => ({
+    date,
+    saleCount: 4,
+    totalSalesAmount: date === '2026-10-01' ? '320.00' : '100.00',
+    sales: [],
+    pagination: { page: 1, pageSize: 1, total: 4, totalPages: 4 },
+  }))
+}
+
+it('charts the owner’s day from the sales reports', async () => {
+  mockDashboard('OWNER')
+  renderWorkspace(<DashboardPage />, 'OWNER', '/dashboard')
+  const today = within(await screen.findByRole('region', { name: 'Today' }))
+  expect(await today.findByText('Yesterday ended at ₱320.00.')).toBeInTheDocument()
+  expect(today.getByText('Average sale').parentElement).toHaveTextContent('₱85.00')
+  expect(today.getByText('Items sold').parentElement).toHaveTextContent('6')
+  const week = within(today.getByRole('group', { name: 'Sales over the last 7 days' }))
+  expect(week.getAllByRole('img')).toHaveLength(7)
+  expect(week.getByRole('img', { name: 'Today so far: ₱170.00, 2 sales' })).toBeInTheDocument()
+  expect(vi.mocked(browseDailySales).mock.calls.map(([query]) => query.date)).toEqual([
+    '2026-09-26', '2026-09-27', '2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01',
+  ])
+
+  const hours = within(screen.getByRole('region', { name: 'Sales by the hour' }))
+  expect(hours.getByRole('img', { name: '7 AM to 8 AM: ₱170.00, 2 sales' })).toBeInTheDocument()
+  fireEvent.click(hours.getByRole('button', { name: /^Table/ }))
+  expect(hours.getByRole('row', { name: '7 AM 2 ₱170.00' })).toBeInTheDocument()
+
+  const sellers = within(screen.getByRole('region', { name: 'Best sellers' }))
+  const [first, second] = sellers.getAllByRole('listitem')
+  expect(first).toHaveTextContent('Rice₱85.005 sold')
+  expect(second).toHaveTextContent('Milk₱85.001 sold')
+  const paid = within(screen.getByRole('region', { name: 'How they paid' }))
+  expect(paid.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Cash1 sale₱85.0050%',
+    'GCash1 sale₱85.0050%',
+    'Maya0 sales₱0.000%',
+  ])
+})
+
+it('shows staff their own sales and the stock, and asks for no reports', async () => {
+  mockDashboard('STAFF')
+  renderWorkspace(<DashboardPage />, 'STAFF', '/dashboard')
+  expect(
+    (await screen.findByText('Sales you’ve recorded today')).parentElement,
+  ).toHaveTextContent('7')
+  expect(await screen.findByRole('region', { name: 'On the shelf' })).toBeInTheDocument()
+  expect(screen.queryByText('Today’s sales')).not.toBeInTheDocument()
+  expect(getDailySales).not.toHaveBeenCalled()
+  expect(browseDailySales).not.toHaveBeenCalled()
+})
+
+it('starts a delivery from what is running low', async () => {
+  mockDashboard('OWNER')
+  renderWorkspace(<DashboardPage />, 'OWNER', '/dashboard')
+  const stock = within(await screen.findByRole('region', { name: 'Stock check' }))
+  expect(stock.getByText('2 left')).toBeInTheDocument()
+  expect(stock.getByRole('link', { name: 'Receive Milk' })).toHaveAttribute(
+    'href',
+    '/receiving?products=1',
   )
-  const content = screen.getByRole('main')
-  const search = within(content).getByRole('searchbox', {
-    name: 'Search inventory',
-  })
+  expect(stock.getByRole('link', { name: 'Start a delivery with it' })).toHaveAttribute(
+    'href',
+    '/receiving?products=1',
+  )
+})
+
+it('keeps the day’s numbers when the charts can’t load, and offers another try', async () => {
+  mockDashboard('OWNER')
+  vi.mocked(getDailySales).mockRejectedValueOnce(new Error('offline'))
+  renderWorkspace(<DashboardPage />, 'OWNER', '/dashboard')
+  expect(await screen.findByText('The sales charts didn’t load.')).toBeInTheDocument()
+  expect(screen.getByText('₱170.00')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('region', { name: 'Best sellers' })).toBeInTheDocument()
+})
+
+function renderProducts(role: UserRole, route = '/products') {
+  const hidden = { ...products[1], id: 3, name: 'Old Soap', sku: 'OLD', active: false }
+  const state = productsState([...products, hidden])
+  renderWorkspace(<ProductsPage {...state} />, role, route)
+  return { state, content: within(screen.getByRole('main')) }
+}
+
+it('finds products by name, code, category and low stock', () => {
+  const { content } = renderProducts('OWNER')
+  const names = () =>
+    content.queryAllByRole('article').map((card) => card.getAttribute('aria-label'))
+  expect(names()).toEqual(['Milk', 'Rice'])
+  const search = content.getByRole('searchbox', { name: 'Search products' })
   fireEvent.change(search, { target: { value: '  rice-02  ' } })
-  expect(
-    within(content).getByRole('heading', { name: 'Rice' }),
-  ).toBeInTheDocument()
-  expect(
-    within(content).queryByRole('heading', { name: 'Milk' }),
-  ).not.toBeInTheDocument()
+  expect(names()).toEqual(['Rice'])
   fireEvent.change(search, { target: { value: '' } })
-  fireEvent.click(
-    within(content).getByRole('button', { name: 'Low stock only' }),
+  fireEvent.click(content.getByRole('button', { name: 'Low stock (1)' }))
+  expect(names()).toEqual(['Milk'])
+  fireEvent.click(content.getByRole('button', { name: 'Staples' }))
+  expect(names()).toEqual(['Rice'])
+  fireEvent.click(content.getByRole('button', { name: 'Not for sale (1)' }))
+  expect(names()).toEqual(['Old Soap'])
+})
+
+it('opens on what is running low when a link asks for it', () => {
+  const { content } = renderProducts('STAFF', '/products?show=low')
+  expect(content.getAllByRole('article')).toHaveLength(1)
+})
+
+it('lets staff look and receive, and leaves the rest to owners', () => {
+  const { content } = renderProducts('STAFF')
+  expect(content.getByRole('link', { name: 'Receive Milk' })).toHaveAttribute(
+    'href',
+    '/receiving?products=1',
   )
-  expect(
-    within(content).queryByRole('heading', { name: 'Rice' }),
-  ).not.toBeInTheDocument()
-  expect(
-    within(content).getByRole('button', { name: 'Showing low stock' }),
-  ).toHaveAttribute('aria-pressed', 'true')
-  fireEvent.click(
-    within(content).getByRole('button', {
-      name: 'View stock details for Milk',
-    }),
+  expect(content.queryByRole('link', { name: 'Correct Milk' })).not.toBeInTheDocument()
+  expect(content.queryByRole('button', { name: 'Edit Milk' })).not.toBeInTheDocument()
+  expect(content.queryByRole('button', { name: 'Add product' })).not.toBeInTheDocument()
+  expect(content.queryByRole('button', { name: /Not for sale/ })).not.toBeInTheDocument()
+  cleanup()
+
+  const owner = renderProducts('OWNER').content
+  expect(owner.getByRole('link', { name: 'Correct Milk' })).toHaveAttribute(
+    'href',
+    '/adjustments?products=1',
   )
-  const details = await screen.findByRole('dialog', {
-    name: 'Workspace details',
+})
+
+it('adds, edits and stops selling a product', async () => {
+  const { state, content } = renderProducts('OWNER')
+  vi.mocked(createProduct).mockResolvedValue({} as never)
+  vi.mocked(updateProduct).mockResolvedValue({} as never)
+
+  fireEvent.click(content.getByRole('button', { name: 'Add product' }))
+  const add = within(screen.getByRole('dialog', { name: 'Add product' }))
+  for (const [label, value] of [
+    ['Name', 'Suka'],
+    ['Code', 'SUKA-1'],
+    ['Selling price (₱)', '18.00'],
+    ['Warn me at', '4'],
+  ])
+    fireEvent.change(add.getByLabelText(label), { target: { value } })
+  fireEvent.click(add.getByRole('button', { name: 'Add product' }))
+  await waitFor(() => expect(state.reload).toHaveBeenCalledTimes(1))
+  expect(createProduct).toHaveBeenCalledWith({
+    name: 'Suka',
+    sku: 'SUKA-1',
+    category: null,
+    sellingPrice: '18.00',
+    reorderLevel: 4,
   })
-  expect(
-    within(details).getByRole('heading', { name: 'Milk' }),
-  ).toBeInTheDocument()
-  expect(within(details).getByText('MILK-01')).toBeInTheDocument()
+
+  fireEvent.click(content.getByRole('button', { name: 'Edit Milk' }))
+  const edit = within(screen.getByRole('dialog', { name: 'Edit product' }))
+  expect(edit.getByLabelText('Name')).toHaveValue('Milk')
+  fireEvent.click(edit.getByRole('button', { name: 'Stop selling' }))
+  expect(updateProduct).not.toHaveBeenCalled()
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: 'Stop selling Milk?' })).getByRole(
+      'button',
+      { name: 'Stop selling' },
+    ),
+  )
+  await waitFor(() => expect(updateProduct).toHaveBeenCalledWith(1, { active: false }))
 })
 
 it('preserves setup password matching, the owner payload, and the sign-in destination', async () => {
