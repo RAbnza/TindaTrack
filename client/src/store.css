@@ -70,10 +70,7 @@
   .store-sachets .store-label {
     font-stretch: 78%;
   }
-  .store-good[data-plain] :is(.store-label, .store-detail) {
-    display: none;
-  }
-  .store-good:not([data-plain]) .store-plain-band {
+  .store-good[data-plain] .store-label {
     display: none;
   }
   .store-cat {
