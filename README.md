@@ -105,7 +105,7 @@ The app screenshots use made-up sample data. All of them are in [`docs/screensho
 - **History (owner):** every stock movement and an audit log, showing who did what and when.
 - **Roles:** staff see what they need for daily work, and the server enforces it.
 - **First-time setup:** a new installation asks for the owner account before anything else.
-- **Sari-sari store look:** the landing page, sign-in and app share one painted store. Small drawings show what kind of product each one is, based on its category.
+- **Sari-sari store look:** the landing page, sign-in and app share one painted store. Small drawings show what each product is, going by its name and then its category.
 - **Landing page:** an animated store that stays still for visitors who prefer reduced motion. Its demo buttons fill in the sign-in form for you.
 
 ## How It Works
@@ -197,6 +197,7 @@ Run these from the repository root.
 | Check the app's code style | `npm run lint` |
 | Build both | `npm run build` |
 | Apply migrations in production | `npm run db:migrate:deploy` |
+| Give the live demo a week of sales | `npm run db:demo:week --workspace server` |
 
 The server tests need their own PostgreSQL database. Copy `server/.env.test.example` to `server/.env.test` and point it at a database whose name ends in `_test`. The tests refuse to run against any other name, which protects your development data.
 

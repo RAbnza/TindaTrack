@@ -53,7 +53,7 @@ Buttons use 6px corners and cards 8px. Surfaces are flat: no gradients, blur or 
 
 `client/src/store.css` and `client/src/components/store` hold what the landing page, sign-in and app share: the paint colours, awning, shelves, ID tag, sachets, cat and product drawings.
 
-`product-drawing.ts` picks a drawing from the product's category, then from its name, by looking for common English and Filipino words. Anything else gets a plain box. To cover a new category, add its words there. Drawings are decoration and hidden from screen readers.
+`product-drawing.ts` picks a drawing from words in the product's name, in English or Filipino, then from its category. The first match wins, so list what a thing is before what it tastes of: "milk candy" is candy. Anything else gets a plain box. To cover a new kind of product, add its words there and, if needed, a drawing in `Goods.tsx`. Drawings are decoration and hidden from screen readers.
 
 The logo is a T made of an awning on its post. `client/public/favicon.svg` and `client/src/components/BrandMark.tsx` hold the same drawing, so change both together. Browsers keep tab icons for a long time, so also raise the `?v=` number on the icon link in `client/index.html`.
 

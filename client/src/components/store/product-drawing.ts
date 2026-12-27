@@ -1,34 +1,75 @@
 import type { GoodName } from './Goods'
 
 /*
- * Categories are free text, so this looks for common words in English and
- * Filipino. The first match wins.
+ * What a product is, going by words in its name. English, Filipino and a few
+ * brands people type in place of the product. The first match wins, so what a
+ * thing is comes before what it tastes of: "milk candy" is candy.
  */
-const drawings: Array<[RegExp, GoodName]> = [
-  [/coffee|kape|\btea\b|chocolate drink/, 'kape'],
-  [/milk|gatas|dairy|baby/, 'gatas'],
-  [/beverage|drink|soda|juice|water|inumin/, 'cola'],
-  [/\bcan(s|ned)?\b|de lata|sardin|tuna/, 'sardinas'],
-  [/noodle|pasta|pan[sc]it|instant/, 'pansit'],
-  [/condiment|sauce|vinegar|\boil\b|seasoning|spice|suka|toyo/, 'suka'],
-  [/soap|laundry|household|clean|detergent|sabon/, 'sabon'],
-  [/personal|shampoo|hygiene|toiletr|beauty/, 'shampoo'],
-  [/cand(y|ies)|sweet|snack|biscuit|chip|chichirya/, 'candy'],
-  [/egg|itlog|fresh/, 'itlog'],
-  [/rice|bigas|grain|staple/, 'bigas'],
+const products: Array<[RegExp, GoodName]> = [
+  [/\bchips?\b|ch?ich[ai]r+[iy]+a|tsitsirya|chicharr?on|crackling|popcorn|piattos|\bnova\b/, 'chips'],
+  [/noodle|pasta\b|spaghetti|macaroni|pan[sc]it|canton|ramen|\bmami\b|bihon|sotanghon|lucky me/, 'pansit'],
+  [/chocolate drink|choco drink|cocoa|\bmilo\b|ovaltine/, 'kape'],
+  [/biscuit|bis[ck]wit|cracker|cookie|wafer|skyflakes|\bfita\b/, 'biskwit'],
+  [/\bcand(y|ies)\b|\bkendi\b|lollipop|\bgum\b|choco|tsokolate|\bsweets?\b/, 'candy'],
+  [/\bbread|tinapay|pan ?de ?sal|\bloaf bread|monay|ensaymada|\bbuns?\b/, 'tinapay'],
+
+  [/tooth ?paste|tutpeyst|colgate|close ?up/, 'tutpeyst'],
+  [/shampoo|conditioner|lotion|dish ?wash|alcohol|cologne/, 'shampoo'],
+  [/\bbar soap|\bsoap bar/, 'sabon'],
+  [/detergent|laundry|panlaba|soap powder|powder soap|fabric|fabcon|bleach|zonrox|\bsurf\b|\btide\b|\bariel\b/, 'panlaba'],
+  [/\bsoap|sabon|safeguard/, 'sabon'],
+  [/tissue|tisyu|napkin|diaper|\bcotton\b/, 'tisyu'],
+
+  [/ketchup|catsup|ketsap|tomato sauce|banana sauce|hot sauce/, 'ketsap'],
+  [/soy sauce|\btoyo\b|oyster sauce/, 'toyo'],
+  [/vinegar|\bsuka\b|fish sauce|\bpatis\b/, 'suka'],
+  [/\boil\b|mantika/, 'mantika'],
+  [/sugar|asukal|\bsalt\b|\basin\b|flour|harina|seasoning|vetsin/, 'asukal'],
+
+  [/sardin|\btuna\b|mackerel/, 'sardinas'],
+  [/corned|\bcarne\b|luncheon|(meat|beef) ?loaf|\bspam\b|\bcan(s|ned)\b|de lata/, 'delata'],
+
+  [/coffee|\bkape\b|nescafe|\btea\b/, 'kape'],
+  [/juice|juice drink|\bzest/, 'juice'],
+  [/\bwater\b|\btubig\b/, 'tubig'],
+  [/\bmilk\b|\bgatas\b|bear brand/, 'gatas'],
+  [/\bcola\b|\bcoke\b|pepsi|sprite|\bsoda\b|soft ?drink|\broyal\b|\bbeer\b/, 'cola'],
+
+  [/\bbatter(y|ies)\b|baterya/, 'baterya'],
+  [/candle|kandila/, 'kandila'],
+  [/notebook|kuwaderno|\bpaper\b|\bpapel\b|pencil|lapis|ball ?pen/, 'kuwaderno'],
+  [/onion|sibuyas|garlic|bawang/, 'sibuyas'],
+  [/\beggs?\b|\bitlog\b/, 'itlog'],
+  [/\brice\b|\bbigas\b|malagkit/, 'bigas'],
+]
+
+/** What a category mostly holds, for names that say nothing we know. */
+const categories: Array<[RegExp, GoodName]> = [
+  [/beverage|drink|inumin/, 'cola'],
+  [/snack|merienda/, 'chips'],
+  [/canned|\bcan\b/, 'delata'],
+  [/baker/, 'tinapay'],
+  [/dairy/, 'gatas'],
+  [/condiment|sauce|spice/, 'suka'],
+  [/household|clean/, 'panlaba'],
+  [/personal|hygiene|toiletr|beauty/, 'shampoo'],
+  [/fresh|vegetable|gulay/, 'sibuyas'],
+  [/grain|staple/, 'bigas'],
+  [/school|office/, 'kuwaderno'],
 ]
 
 export type Drawable = { name: string; category?: string | null }
 
-/** Goes by category, then by name when the category says nothing useful. */
+const find = (list: Array<[RegExp, GoodName]>, text?: string | null) =>
+  text ? list.find(([words]) => words.test(text.toLowerCase()))?.[1] : undefined
+
+/** Goes by name, then by category. A plain box when neither says anything. */
 export function drawingFor({ name, category }: Drawable): GoodName {
-  for (const text of [category, name]) {
-    const words = text?.toLowerCase()
-    const match = words && drawings.find(([pattern]) => pattern.test(words))
-    // "Beverages" covers coffee and milk too, so let the name narrow it down.
-    if (match?.[1] === 'cola' && text === category)
-      return drawings.slice(0, 2).find(([p]) => p.test(name.toLowerCase()))?.[1] ?? 'cola'
-    if (match) return match[1]
-  }
-  return 'kahon'
+  return (
+    find(products, name) ??
+    find(categories, category) ??
+    find(products, category) ??
+    find(categories, name) ??
+    'kahon'
+  )
 }
