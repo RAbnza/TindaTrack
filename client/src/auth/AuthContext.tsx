@@ -17,6 +17,10 @@ import {
 } from './auth-storage'
 
 import {
+  clearDrafts,
+} from '../features/workspace/draft'
+
+import {
   AuthContext,
 } from './auth-context'
 
@@ -76,6 +80,7 @@ export function AuthProvider({
 
   const logout = useCallback(
     () => {
+      clearDrafts()
       clearStoredAuthSession()
       setUser(null)
     },

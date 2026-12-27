@@ -5,7 +5,7 @@ import type {
   StockAdjustmentCreatedMetadata,
   StockReceiptCreatedMetadata,
 } from '../../types/audit-log'
-import { pesoFormatter } from '../workspace/format'
+import { paymentLabel, pesoFormatter } from '../workspace/format'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -99,7 +99,7 @@ export function AuditMetadataView({ log }: { log: AuditLog }) {
   if (log.action === 'SALE_CREATED' && isSaleCreatedMetadata(log.metadata)) {
     return (
       <dl className="space-y-3">
-        <MetadataRow label="Payment method">{log.metadata.paymentMethod}</MetadataRow>
+        <MetadataRow label="Payment method">{paymentLabel(log.metadata.paymentMethod)}</MetadataRow>
 
         <MetadataRow label="Items">{log.metadata.itemCount}</MetadataRow>
 
@@ -133,7 +133,7 @@ export function AuditMetadataView({ log }: { log: AuditLog }) {
       <dl className="space-y-3">
         <MetadataRow label="Product ID">{log.metadata.productId}</MetadataRow>
 
-        <MetadataRow label="Inventory change">
+        <MetadataRow label="Stock change">
           <span
             className={
               log.metadata.quantityDelta > 0 ? 'text-success' : 'text-destructive'

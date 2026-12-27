@@ -36,18 +36,6 @@ import {
 } from './layout/PanelSheet'
 
 import {
-  WorkspaceInspector,
-} from './layout/WorkspaceInspector'
-
-import {
-  WorkspaceProvider,
-} from './layout/WorkspaceProvider'
-
-import {
-  useWorkspaceInspector,
-} from './layout/useWorkspaceInspector'
-
-import {
   Button,
   ConfirmationDialog,
 } from './ui'
@@ -125,7 +113,7 @@ function Navigation({
   )
 }
 
-function ShellLayout({
+export function AppShell({
   children,
 }: AppShellProps) {
   const {
@@ -146,14 +134,6 @@ function ShellLayout({
     setSignOutOpen,
   ] = useState(false)
 
-  const {
-    selectedProduct,
-    inspectorOpen,
-    setInspectorOpen,
-    setSummaryTarget,
-  } =
-    useWorkspaceInspector()
-
   const closeNavigation =
     useCallback(
       () =>
@@ -161,17 +141,6 @@ function ShellLayout({
           false,
         ),
       [],
-    )
-
-  const closeInspector =
-    useCallback(
-      () =>
-        setInspectorOpen(
-          false,
-        ),
-      [
-        setInspectorOpen,
-      ],
     )
 
   useEffect(() => {
@@ -187,34 +156,9 @@ function ShellLayout({
     location.pathname,
   ])
 
-  // Opening the side panel makes the page narrower, which can move the
-  // picked product out of view.
-  const selectedId =
-    selectedProduct?.id
-
-  useEffect(() => {
-    if (selectedId === undefined) {
-      return
-    }
-
-    document
-      .querySelector(
-        '#workspace-content [data-selected="true"]',
-      )
-      ?.scrollIntoView?.({
-        block: 'nearest',
-      })
-  }, [selectedId])
-
   if (!user) {
     return null
   }
-
-  const isTransaction = ['/sales/new', '/receiving', '/adjustments'].includes(location.pathname)
-
-  const hasPanel =
-    isTransaction ||
-    selectedProduct !== null
 
   const isOwner =
     user.role ===
@@ -313,18 +257,6 @@ function ShellLayout({
     </div>
   )
 
-  const inspector =
-    selectedProduct && (
-      <WorkspaceInspector
-        product={
-          selectedProduct
-        }
-        role={
-          user.role
-        }
-      />
-    )
-
   return (
     <div className="application-root">
       <a
@@ -393,7 +325,6 @@ function ShellLayout({
 
         <div
           className="shell-body"
-          data-panel={hasPanel}
         >
           <aside
             className="shell-navigation"
@@ -410,7 +341,11 @@ function ShellLayout({
             {account}
           </aside>
 
-          <div className="workspace-canvas">
+          {/* A new page starts from the top. */}
+          <div
+            key={location.pathname}
+            className="workspace-canvas"
+          >
             <div
               id="workspace-content"
               tabIndex={-1}
@@ -420,22 +355,6 @@ function ShellLayout({
             </div>
           </div>
 
-          {hasPanel && (
-            <aside
-              className="shell-inspector"
-              aria-label={
-                isTransaction
-                  ? 'Transaction summary panel'
-                  : 'Product details'
-              }
-            >
-              {isTransaction ? (
-                <div ref={setSummaryTarget} />
-              ) : (
-                inspector
-              )}
-            </aside>
-          )}
         </div>
       </div>
 
@@ -474,18 +393,6 @@ function ShellLayout({
         </div>
       </PanelSheet>
 
-      {!isTransaction && (
-        <PanelSheet
-          open={inspectorOpen}
-          title="Product details"
-          side="right"
-          collapseAt={1280}
-          onClose={closeInspector}
-        >
-          {inspector}
-        </PanelSheet>
-      )}
-
       <ConfirmationDialog
         open={
           signOutOpen
@@ -504,25 +411,5 @@ function ShellLayout({
         }
       />
     </div>
-  )
-}
-
-export function AppShell({
-  children,
-}: AppShellProps) {
-  const {
-    pathname,
-  } = useLocation()
-
-  return (
-    <WorkspaceProvider
-      key={
-        pathname
-      }
-    >
-      <ShellLayout>
-        {children}
-      </ShellLayout>
-    </WorkspaceProvider>
   )
 }

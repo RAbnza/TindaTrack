@@ -25,6 +25,9 @@ export function drawingFor({ name, category }: Drawable): GoodName {
   for (const text of [category, name]) {
     const words = text?.toLowerCase()
     const match = words && drawings.find(([pattern]) => pattern.test(words))
+    // "Beverages" covers coffee and milk too, so let the name narrow it down.
+    if (match?.[1] === 'cola' && text === category)
+      return drawings.slice(0, 2).find(([p]) => p.test(name.toLowerCase()))?.[1] ?? 'cola'
     if (match) return match[1]
   }
   return 'kahon'

@@ -6,6 +6,8 @@ it.each([
   ['Canned Goods', 'Corned beef 150g', 'sardinas'],
   ['Canned goods', 'Gatas 370ml', 'sardinas'],
   ['Mga inumin', 'Buko juice', 'cola'],
+  // Drinks that don't come in a bottle.
+  ['Beverages', 'Kape 3-in-1', 'kape'],
   // A category that says little falls back to the name.
   ['Dry Goods', 'Bigas 1kg', 'bigas'],
   [undefined, 'Kape 3-in-1', 'kape'],

@@ -1,18 +1,19 @@
+import { AppIcon } from '../AppIcon'
 import { Button } from './Button'
 import { Input } from './Field'
+
+/** A number with − and + beside it. An emptied box counts as 0. */
 export function QuantityControl({
+  id,
   label,
   value,
-  onDecrease,
-  onIncrease,
   onChange,
   max,
 }: {
+  id?: string
   label: string
   value: number
-  onDecrease: () => void
-  onIncrease: () => void
-  onChange?: (value: number) => void
+  onChange: (value: number) => void
   max?: number
 }) {
   return (
@@ -22,37 +23,30 @@ export function QuantityControl({
         className="min-w-11 px-2"
         aria-label={`Decrease ${label}`}
         disabled={value <= 1}
-        onClick={onDecrease}
+        onClick={() => onChange(Math.max(1, value - 1))}
       >
-        −
+        <AppIcon name="minus" />
       </Button>
-      {onChange ? (
-        <Input
-          aria-label={label}
-          type="number"
-          min={1}
-          max={max}
-          step={1}
-          className="w-20 text-center tabular-nums"
-          value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-        />
-      ) : (
-        <span
-          aria-label={label}
-          className="min-w-10 text-center font-semibold tabular-nums"
-        >
-          {value}
-        </span>
-      )}
+      <Input
+        id={id}
+        aria-label={label}
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={max}
+        step={1}
+        className="text-center tabular-nums"
+        value={value || ''}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
       <Button
         variant="secondary"
         className="min-w-11 px-2"
         aria-label={`Increase ${label}`}
         disabled={max !== undefined && value >= max}
-        onClick={onIncrease}
+        onClick={() => onChange(value + 1)}
       >
-        +
+        <AppIcon name="plus" />
       </Button>
     </div>
   )

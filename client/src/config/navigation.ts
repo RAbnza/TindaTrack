@@ -27,6 +27,15 @@ export type NavigationSection = {
   items: NavigationItem[]
 }
 
+const everyone: UserRole[] = [
+  'OWNER',
+  'STAFF',
+]
+
+const ownerOnly: UserRole[] = [
+  'OWNER',
+]
+
 export const navigationSections:
   NavigationSection[] = [
     {
@@ -37,121 +46,88 @@ export const navigationSections:
           label: 'Dashboard',
           to: '/dashboard',
           icon: 'dashboard',
-          roles: [
-            'OWNER',
-            'STAFF',
-          ],
+          roles: everyone,
         },
       ],
     },
 
     {
-      label: 'Operations',
+      label: 'Every day',
 
       items: [
-        {
-          label: 'Inventory',
-          to: '/inventory',
-          icon: 'inventory',
-          roles: [
-            'OWNER',
-            'STAFF',
-          ],
-        },
-
         {
           label: 'New Sale',
           to: '/sales/new',
           icon: 'sale',
-          roles: [
-            'OWNER',
-            'STAFF',
-          ],
+          roles: everyone,
+        },
+
+        {
+          label: 'Products',
+          to: '/products',
+          icon: 'products',
+          roles: everyone,
         },
 
         {
           label: 'Receive Stock',
           to: '/receiving',
           icon: 'receiving',
-          roles: [
-            'OWNER',
-            'STAFF',
-          ],
+          roles: everyone,
         },
 
         {
-          label: 'Adjust Stock',
+          label: 'Correct Stock',
           to: '/adjustments',
           icon: 'adjustment',
-          roles: [
-            'OWNER',
-          ],
+          roles: ownerOnly,
         },
       ],
     },
 
     {
-      label: 'Management',
+      label: 'Your store',
 
       items: [
-        {
-          label: 'Products',
-          to: '/products',
-          icon: 'products',
-          roles: [
-            'OWNER',
-          ],
-        },
-
         {
           label: 'Suppliers',
           to: '/suppliers',
           icon: 'suppliers',
-          roles: [
-            'OWNER',
-          ],
+          roles: ownerOnly,
         },
 
         {
           label: 'Staff',
           to: '/staff',
           icon: 'staff',
-          roles: [
-            'OWNER',
-          ],
+          roles: ownerOnly,
         },
       ],
     },
 
     {
-      label: 'Insights',
+      label: 'Records',
 
       items: [
         {
           label: 'Reports',
           to: '/reports',
           icon: 'reports',
-          roles: [
-            'OWNER',
-          ],
+          roles: ownerOnly,
         },
 
         {
           label: 'Movements',
           to: '/movements',
           icon: 'movements',
-          roles: [
-            'OWNER',
-          ],
+          roles: ownerOnly,
         },
 
         {
           label: 'Audit',
           to: '/audit',
           icon: 'audit',
-          roles: [
-            'OWNER',
-          ],
+          roles: ownerOnly,
         },
       ],
     },

@@ -85,75 +85,7 @@
     color: var(--primary);
     font-weight: 500;
   }
-  .workspace-switcher {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface-tint);
-  }
-  .browser-filters {
-    display: grid;
-    gap: 0.75rem;
-    background: var(--surface-tint);
-    border-bottom: 1px solid var(--border);
-  }
-  .bounded-list {
-    max-height: 30rem;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-  }
-  .browser-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.875rem 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .browser-row > div:nth-child(2) {
-    text-align: left;
-    grid-row: 2;
-  }
-  .browser-row > button {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-  .browser-row:hover {
-    background: var(--surface-tint);
-  }
-  .browser-row.is-selected {
-    background: var(--accent);
-  }
-  .selected-item-row {
-    padding: 1rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--card);
-  }
-  .selected-item-fields {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 0.75rem;
-    margin-top: 0.75rem;
-  }
-  .selected-item-fields > .cost-field {
-    flex: 1;
-    min-width: 8rem;
-    max-width: 12rem;
-  }
-  .transaction-summary {
-    color: var(--foreground);
-    background: var(--surface-tint);
-  }
-  .transaction-summary-inline {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-  /* The side panel's summary: a till receipt with torn edges. */
+  /* The till: a receipt with torn edges. */
   .receipt-shadow {
     padding: 1.25rem 1rem;
     filter: drop-shadow(0 1px 2px rgb(42 26 20 / 0.25));
@@ -169,136 +101,19 @@
       conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 0 100% /
         var(--tooth) calc(var(--tooth) / 2) repeat-x;
   }
-  .summary-facts {
-    display: grid;
-    gap: 0.625rem;
-    padding-block: 1rem;
-  }
-  .summary-details {
-    max-height: min(14rem, 25dvh);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .summary-facts > div {
-    display: flex;
-    align-items: start;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-  .summary-facts dt {
-    color: var(--secondary-foreground);
-  }
-  .summary-facts dd {
-    text-align: right;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-  }
-  .summary-total {
-    border-block: 2px dashed var(--border);
-    padding-block: 1rem;
-    margin-block: 0.75rem;
-  }
-  .summary-total strong {
-    display: block;
-    margin-top: 0.25rem;
-    font-family: var(--font-sign);
-    font-size: 2.25rem;
-    font-weight: 800;
-    font-stretch: 112%;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-  .summary-help {
-    margin-block: 0.75rem;
-    font-size: 0.75rem;
-    color: var(--secondary-foreground);
-  }
-  .summary-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    border-radius: var(--radius-control);
-    padding-inline: 0.5rem;
-  }
-  .summary-toggle:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
-  .summary-toggle svg {
-    transition: transform var(--motion-fast);
-  }
-  .summary-toggle[aria-expanded='true'] svg {
-    transform: rotate(180deg);
-  }
-  .workflow-setup {
-    display: grid;
-    gap: 1rem;
-    padding: 1rem;
-    background: var(--surface-tint);
-  }
   .history-filters {
     display: grid;
     gap: 0.75rem;
     padding: 1rem;
     background: var(--surface-tint);
   }
-  /* Keeps both views on one line on a phone. */
-  @container page (max-width: 24rem) {
-    .workspace-switcher .app-icon {
-      display: none;
-    }
-  }
   @container page (min-width: 30rem) {
-    .browser-filters {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-    }
-    .browser-row {
-      grid-template-columns: minmax(0, 1fr) auto auto;
-    }
-    .browser-row > div:nth-child(2) {
-      grid-row: auto;
-      text-align: right;
-    }
-    .browser-row > button {
-      grid-column: auto;
-      grid-row: auto;
-    }
-    .workflow-setup {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
     .history-filters {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 1279px) {
-    .transaction-summary-inline .summary-details[data-expanded='false'] {
-      display: none;
-    }
-    .transaction-summary-inline .summary-total {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding-block: 0.5rem;
-      margin-block: 0.5rem;
-    }
-    .transaction-summary-inline .summary-total strong {
-      font-size: 1.5rem;
-    }
-    .transaction-summary-inline {
-      padding: 0.75rem 1rem;
-    }
-  }
-  @media (min-width: 1280px) {
-    .summary-toggle {
-      display: none;
-    }
-  }
   @media print {
-    .table-scroll,
-    .bounded-list {
+    .table-scroll {
       max-height: none;
       overflow: visible;
     }

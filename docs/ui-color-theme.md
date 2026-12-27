@@ -26,7 +26,7 @@ Paint colours live in `client/src/store.css` as `--store-*`. The app's semantic 
 | primary | #3157A0 | Signboards, primary actions, interactive emphasis |
 | primary-hover | #254580 | Primary hover |
 | primary-foreground | #FFFFFF | Text on primary |
-| secondary / navigation | #F4E9D2 | Table headers, navigation, side panel |
+| secondary / navigation | #F4E9D2 | Table headers, navigation, till background |
 | secondary-foreground | #54413A | Body text, field labels |
 | muted | #EADFC9 | Quiet surface contrast |
 | muted-foreground | #6B574C | Supporting details |
@@ -49,9 +49,22 @@ Paint colours live in `client/src/store.css` as `--store-*`. The app's semantic 
 - Use blue for actions and selected states. Yellow marks where you are, the New Sale button and prices.
 - Red paint is decoration. Errors use the darker destructive red, always with text.
 - Stock status always combines text and colour. Do not rely on colour alone.
-- Cards have default, tint and bare variants. Use bare when a class of its own sets the look, as on the sales sign.
+- Cards have default, tint and bare variants. Use bare when a class of its own sets the look, as on the dashboard signboard.
 - Use solid destructive buttons only for actions that reduce or remove data.
 - Use the semantic tokens in the app, and `--store-*` only for store pieces. Avoid gradients and new palettes for single features.
+
+## Chart colours
+
+Set in `client/src/charts.css`. Each chart uses one colour unless the colour itself means something.
+
+| Used for | Colours |
+| --- | --- |
+| Single charts, such as sales by the hour and best sellers | #3157A0 |
+| Last 7 days, on the blue signboard | #A9C0EC, with today in store-yellow |
+| Payments: cash, GCash, Maya | #3157A0, #E0A022, #2F8A5B |
+| Stock: enough, low, none left | #2F8A5B, #E0A022, #B3261E |
+
+The payment and stock sets were checked for colour-blind separation on white. The amber is below 3:1 against white, so its name and value are always written beside it.
 
 ## Contrast
 

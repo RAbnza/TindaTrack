@@ -116,12 +116,12 @@ vi.mock(
 )
 
 vi.mock(
-  '../pages/InventoryPage',
+  '../pages/ProductsPage',
   () => ({
-    InventoryPage:
+    ProductsPage:
       () => (
         <h1>
-          Inventory test page
+          Products test page
         </h1>
       ),
   }),
@@ -305,11 +305,24 @@ describe(
             'heading',
             {
               name:
-                'Inventory test page',
+                'Products test page',
             },
           ),
         ).toBeInTheDocument()
       },
     )
+
+    it.each([
+      ['/inventory', 'STAFF'],
+      ['/products', 'STAFF'],
+      ['/inventory', 'OWNER'],
+    ] as const)('opens the one products page at %s for %s', async (route, role) => {
+      mocks.auth.user = { id: 2, name: 'Alex', email: 'alex@test.local', role }
+      mocks.auth.isAuthenticated = true
+      renderApp(route)
+      expect(
+        await screen.findByRole('heading', { name: 'Products test page' }),
+      ).toBeInTheDocument()
+    })
   },
 )

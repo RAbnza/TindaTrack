@@ -56,7 +56,7 @@ The [live demo](https://tindatrack.pages.dev/) has two shared accounts, one for 
 | Role | Email | Password | What to try |
 | --- | --- | --- | --- |
 | Owner | `abainzarendel11@gmail.com` | `qwerty12345` | Everything, including products, suppliers, staff, stock corrections, reports and audit history |
-| Staff | `staff01@gmail.com` | `staff012345` | Inventory, sales and receiving stock |
+| Staff | `staff01@gmail.com` | `staff012345` | Sales, products and receiving stock |
 
 > [!NOTE]
 > These passwords work only for the TindaTrack demo. The owner email is a real address of mine, but the password above is **not** its email or Google password.
@@ -74,17 +74,17 @@ The app screenshots use made-up sample data. All of them are in [`docs/screensho
 | --- | --- |
 | <img src="docs/screenshots/desktop-landing.png" alt="Landing page showing an illustrated sari-sari store under the headline Know what's on the shelf" width="480"> | <img src="docs/screenshots/desktop-landing-story.png" alt="Landing page story at 10:30 AM, with 15 bottles left after a sale of three" width="480"> |
 
-**Dashboard and Inventory.** Today's sales and what needs restocking, then every product on its own bit of shelf.
+**Dashboard and Products.** Today's sales in charts and what needs restocking, then every product on its own bit of shelf.
 
-| Dashboard | Inventory |
+| Dashboard | Products |
 | --- | --- |
-| <img src="docs/screenshots/desktop-dashboard.png" alt="Owner dashboard with today's sales, low stock and quick actions" width="480"> | <img src="docs/screenshots/desktop-inventory.png" alt="Inventory page with a drawing, price and stock count for each product" width="480"> |
+| <img src="docs/screenshots/desktop-dashboard.png" alt="Owner dashboard with today's sales, a chart of the last seven days, sales by the hour and best sellers" width="480"> | <img src="docs/screenshots/desktop-products.png" alt="Products page with a drawing, price and stock count for each product" width="480"> |
 
-**New Sale and Stock Movements.** Build an order and take payment by cash, GCash or Maya, then see each change in the stock history.
+**New Sale and Stock Movements.** Tap products to add them, take payment by cash, GCash or Maya, then see each change in the stock history.
 
 | New Sale | Stock Movements |
 | --- | --- |
-| <img src="docs/screenshots/desktop-new-sale.png" alt="New Sale page with three items and an estimated total" width="480"> | <img src="docs/screenshots/desktop-movements.png" alt="Stock Movements page listing sales and an adjustment" width="480"> |
+| <img src="docs/screenshots/desktop-new-sale.png" alt="New Sale page with tapped products beside a till showing the total and the change to give back" width="480"> | <img src="docs/screenshots/desktop-movements.png" alt="Stock Movements page listing sales and a correction" width="480"> |
 
 **On a phone.**
 
@@ -94,10 +94,12 @@ The app screenshots use made-up sample data. All of them are in [`docs/screensho
 
 ## Features
 
-- **Sales:** sales with several items, stock checks, payment by cash, GCash or Maya, and receipts you can print.
-- **Inventory:** current stock for every product, search by name or SKU, and low-stock warnings based on each product's reorder level.
-- **Receiving:** supplier deliveries with the quantity and unit cost of each item.
-- **Stock corrections (owner):** add or remove stock, always with a reason.
+- **Selling:** tap a product to add it and tap again for one more. The till stays in view with the total, the payment by cash, GCash or Maya, and the change to give back. Receipts can be printed.
+- **Products:** price and current stock for every product, search by name or code, category buttons, and low-stock warnings set for each product.
+- **Receiving:** supplier deliveries with the quantity and cost of each item. One button on the dashboard starts a delivery with everything that is running low.
+- **Stock corrections (owner):** say what happened, such as a new count or a broken, expired or used item. The app works out the difference and records the reason.
+- **Dashboard:** for the owner, the last seven days, sales by the hour, best sellers and how people paid. Everyone sees what needs restocking.
+- **Unfinished work is kept:** a half-done sale, delivery or correction is still there after you open another page or refresh, until you sign out or close the tab.
 - **Management (owner):** products, suppliers and staff accounts. Records with history are deactivated rather than deleted.
 - **Reports (owner):** daily sales, which you can print, save as PDF or export as CSV.
 - **History (owner):** every stock movement and an audit log, showing who did what and when.
@@ -123,8 +125,9 @@ The app screenshots use made-up sample data. All of them are in [`docs/screensho
 
 | | Owner | Staff |
 | --- | :---: | :---: |
-| Dashboard, inventory, sales, receiving | ✓ | ✓ |
-| Products, suppliers, staff accounts | ✓ | |
+| Dashboard, sales, receiving, viewing products | ✓ | ✓ |
+| Editing products, suppliers, staff accounts | ✓ | |
+| Sales totals and charts | ✓ | |
 | Stock corrections | ✓ | |
 | Reports, stock movements, audit history | ✓ | |
 
@@ -201,7 +204,7 @@ The server tests need their own PostgreSQL database. Copy `server/.env.test.exam
 <summary>What the tests cover</summary>
 
 - **Server:** validation, sign-in, roles, receipts, adjustments, sales, stock checks, rollback when stock is short, sales made at the same time, and reports.
-- **App:** routing and roles, setup, login, the landing page and its demo logins, sales and receipts, receiving, stock corrections, staff management and pagination.
+- **App:** routing and roles, setup, login, the landing page and its demo logins, sales and receipts, change, unfinished work, receiving, stock corrections, staff management and pagination.
 
 </details>
 
@@ -257,11 +260,12 @@ TindaTrack/
 
 ## Roadmap
 
-- [x] Inventory, sales, receiving and stock corrections
-- [x] Products, suppliers and staff accounts with owner and staff roles
+- [x] Products, sales, receiving and stock corrections
+- [x] Suppliers and staff accounts with owner and staff roles
 - [x] Daily sales reports, stock history and audit history
 - [x] Deployment to Cloudflare Pages, Render and Neon
 - [x] Animated landing page, with the app and sign-in redesigned to match
+- [x] Tap-to-add selling and receiving, and a dashboard with charts
 - [ ] The next version: not planned yet
 
 Accounting, an online shop, payroll, several stores in one account and barcode hardware are left out on purpose.

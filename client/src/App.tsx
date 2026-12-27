@@ -55,10 +55,6 @@ import {
 } from './pages/DailySalesPage'
 
 import {
-  InventoryPage,
-} from './pages/InventoryPage'
-
-import {
   LandingPage,
 } from './pages/LandingPage'
 
@@ -71,8 +67,8 @@ import {
 } from './pages/NewSalePage'
 
 import {
-  ProductManagementPage,
-} from './pages/ProductManagementPage'
+  ProductsPage,
+} from './pages/ProductsPage'
 
 import {
   ReceiveStockPage,
@@ -304,62 +300,20 @@ function AuthenticatedLayout() {
   return <AppShell><Outlet /></AppShell>
 }
 
-function InventoryRoute() {
-  const {
-    products,
-    isLoading,
-    error,
-    reload,
-  } =
-    useProducts()
-
-  return (
-    <InventoryPage
-      products={
-        products
-      }
-      isLoading={
-        isLoading
-      }
-      error={error}
-      reload={reload}
-    />
-  )
-}
-
-function ProductManagementRoute() {
-  const {
-    products,
-    isLoading,
-    error,
-    reload,
-  } =
-    useProducts()
-
-  return (
-    <ProductManagementPage
-      products={
-        products
-      }
-      isLoading={
-        isLoading
-      }
-      error={error}
-      reload={reload}
-    />
-  )
+function ProductsRoute() {
+  return <ProductsPage {...useProducts()} />
 }
 
 function NewSaleRoute() {
-  return <NewSalePage />
+  return <NewSalePage {...useProducts()} />
 }
 
 function ReceivingRoute() {
-  return <ReceiveStockPage />
+  return <ReceiveStockPage {...useProducts()} />
 }
 
 function AdjustmentRoute() {
-  return <AdjustStockPage />
+  return <AdjustStockPage {...useProducts()} />
 }
 
 function App() {
@@ -403,16 +357,17 @@ function App() {
         <Route
           path="/inventory"
           element={
-            <InventoryRoute />
+            <Navigate
+              to="/products"
+              replace
+            />
           }
         />
 
         <Route
           path="/products"
           element={
-            <RequireOwner>
-              <ProductManagementRoute />
-            </RequireOwner>
+            <ProductsRoute />
           }
         />
 

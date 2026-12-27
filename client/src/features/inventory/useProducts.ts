@@ -32,10 +32,17 @@ function getProductsErrorMessage(
     return error.message
   }
 
-  return 'Unable to load inventory. Please try again.'
+  return 'Unable to load products. Please try again.'
 }
 
-export function useProducts() {
+export type ProductsState = {
+  products: Product[]
+  isLoading: boolean
+  error: string | null
+  reload: () => Promise<void>
+}
+
+export function useProducts(): ProductsState {
   const [
     products,
     setProducts,

@@ -1,23 +1,33 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
-import { AppIcon, type AppIconName } from '../components/AppIcon'
+import { AppIcon } from '../components/AppIcon'
+import { ColumnChart } from '../components/charts/ColumnChart'
 import { PageContainer } from '../components/layout/PageContainer'
-import { useWorkspaceInspector } from '../components/layout/useWorkspaceInspector'
-import { ProductDrawing } from '../components/store/ProductDrawing'
 import {
-  Badge,
+  Button,
   Card,
   EmptyState,
   ErrorState,
   LoadingState,
   PageHeader,
 } from '../components/ui'
+import {
+  dayName,
+  needsRestocking,
+  piecesSold,
+} from '../features/dashboard/insights'
+import {
+  BestSellers,
+  BusyHours,
+  LatestSales,
+  PaymentSplit,
+} from '../features/dashboard/SalesCharts'
+import { StockByCategory, StockCheck } from '../features/dashboard/StockCharts'
 import { useDashboard } from '../features/dashboard/useDashboard'
-import { Link } from 'react-router-dom'
-
-const pesoFormatter = new Intl.NumberFormat('en-PH', {
-  style: 'currency',
-  currency: 'PHP',
-})
+import { useSalesInsights } from '../features/dashboard/useSalesInsights'
+import { useProducts } from '../features/inventory/useProducts'
+import { count, peso } from '../features/workspace/format'
 
 // The store's day, whatever the time zone of the person looking.
 const dayFormatter = new Intl.DateTimeFormat('en-PH', {
@@ -26,64 +36,38 @@ const dayFormatter = new Intl.DateTimeFormat('en-PH', {
   month: 'long',
   day: 'numeric',
 })
+const hourFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Manila',
+  hour: '2-digit',
+  hourCycle: 'h23',
+})
 
 function getGreeting(): string {
-  const hour = new Date().getHours()
+  const hour = Number(hourFormatter.format(new Date()))
   if (hour < 12) return 'Good morning'
   if (hour < 18) return 'Good afternoon'
   return 'Good evening'
 }
 
-type MetricProps = {
-  label: string
-  value: string | number
-  tone?: 'warning' | 'danger'
-}
-
-function Metric({ label, value, tone }: MetricProps) {
+function Tag({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Card surface="bare">
-      <h2 className="text-sm font-medium">{label}</h2>
-      <p
-        className={[
-          'metric-value sign',
-          tone === 'warning'
-            ? 'text-warning'
-            : tone === 'danger'
-              ? 'text-destructive'
-              : '',
-        ].join(' ')}
-      >
-        {value}
-      </p>
-    </Card>
-  )
-}
-
-type QuickLinkProps = {
-  to: string
-  children: string
-  primary?: boolean
-  icon: AppIconName
-}
-
-function QuickLink({ to, children, icon, primary = false }: QuickLinkProps) {
-  return (
-    <Link
-      to={to}
-      className={`quick-action ${primary ? 'quick-action-main' : ''}`}
-    >
-      <AppIcon name={icon} />
-      {children}
-    </Link>
+    <div className="price-tag">
+      <dt>{label}</dt>
+      <dd className="sign">{children}</dd>
+    </div>
   )
 }
 
 export function DashboardPage() {
   const { user } = useAuth()
   const { dashboard, isLoading, error, reload } = useDashboard()
-  const { selectedProduct, selectProduct } = useWorkspaceInspector()
-  const pageHeader = (
+  const { products } = useProducts()
+  const isOwner = dashboard?.role === 'OWNER'
+  const { insights, failed, retry } = useSalesInsights(
+    isOwner ? dashboard.date : null,
+  )
+
+  const header = (
     <PageHeader
       title="Dashboard"
       description={`${getGreeting()}${user ? `, ${user.name}` : ''}. It’s ${dayFormatter.format(new Date())}.`}
@@ -93,16 +77,15 @@ export function DashboardPage() {
   if (isLoading) {
     return (
       <PageContainer>
-        {pageHeader}
+        {header}
         <LoadingState label="Loading dashboard..." />
       </PageContainer>
     )
   }
-
   if (error || !dashboard) {
     return (
       <PageContainer>
-        {pageHeader}
+        {header}
         <div className="mt-6">
           <ErrorState
             message={error ?? 'Unable to load dashboard.'}
@@ -113,138 +96,159 @@ export function DashboardPage() {
     )
   }
 
+  const { metrics } = dashboard
+  // The dashboard lists five at most. The product list has them all, and their
+  // categories, once it arrives.
+  const low =
+    products.length > 0 ? needsRestocking(products) : dashboard.lowStockProducts
+  const stockCheck = (
+    <StockCheck
+      low={low}
+      lowCount={metrics.lowStockCount}
+      outCount={metrics.outOfStockCount}
+      total={metrics.activeProductCount}
+    />
+  )
+  const saleButton = (
+    <Link to="/sales/new" className="button-yellow">
+      <AppIcon name="sale" />
+      Start a sale
+    </Link>
+  )
+
+  if (dashboard.role === 'STAFF') {
+    return (
+      <PageContainer>
+        {header}
+        <section aria-label="Your day" className="dash-board">
+          <div className="dash-sign">
+            <div>
+              <h2>Sales you’ve recorded today</h2>
+              <p className="dash-total sign">{dashboard.metrics.mySalesCount}</p>
+            </div>
+            <div className="dash-sign-actions">
+              {saleButton}
+              <Link to="/receiving" className="button-outline">
+                <AppIcon name="receiving" />
+                Receive stock
+              </Link>
+            </div>
+          </div>
+          <dl className="price-tags">
+            <Tag label="Products">{metrics.activeProductCount}</Tag>
+            <Tag label="Low stock">
+              {metrics.lowStockCount - metrics.outOfStockCount}
+            </Tag>
+            <Tag label="None left">{metrics.outOfStockCount}</Tag>
+          </dl>
+        </section>
+        <div className="dash-grid">
+          {stockCheck}
+          {products.length > 0 && <StockByCategory products={products} />}
+        </div>
+      </PageContainer>
+    )
+  }
+
+  const { salesCount, totalSalesAmount, activeStaffCount } = dashboard.metrics
+  const todayTotal = Number(totalSalesAmount)
+  const yesterday = insights?.earlier.at(-1)
+  const hasSales = insights !== null && insights.today.sales.length > 0
+  const week = insights && [
+    ...insights.earlier,
+    { date: dashboard.date, total: todayTotal, count: salesCount },
+  ]
+
   return (
     <PageContainer>
-      {pageHeader}
-
-      <section aria-label="Store metrics" className="sales-board mt-6">
-        <div className="sales-sign">
-          {dashboard.role === 'OWNER' ? (
-            <>
-              <Metric
-                label="Today's sales"
-                value={pesoFormatter.format(
-                  Number(dashboard.metrics.totalSalesAmount),
-                )}
+      {header}
+      <section aria-label="Today" className="dash-board">
+        <div className="dash-sign">
+          <div>
+            <h2>Today’s sales</h2>
+            <p className="dash-total sign">{peso(todayTotal)}</p>
+            {yesterday && (
+              <p className="dash-compare">
+                {yesterday.count === 0
+                  ? 'No sales were recorded yesterday.'
+                  : `Yesterday ended at ${peso(yesterday.total)}.`}
+              </p>
+            )}
+            <div className="dash-sign-actions">{saleButton}</div>
+          </div>
+          {week && (
+            <div className="dash-week">
+              <h3>The last 7 days</h3>
+              <ColumnChart
+                label="Sales over the last 7 days"
+                highlight={dashboard.date}
+                columns={week.map((day) => {
+                  const today = day.date === dashboard.date
+                  return {
+                    key: day.date,
+                    tick: today ? 'Today' : dayName(day.date, 'short'),
+                    label: today ? 'Today so far' : dayName(day.date, 'long'),
+                    value: day.total,
+                    shown: peso(day.total),
+                    detail: count(day.count, 'sale'),
+                  }
+                })}
               />
-              <Metric
-                label="Transactions"
-                value={dashboard.metrics.salesCount}
-              />
-            </>
-          ) : (
-            <Metric
-              label="Sales you've recorded"
-              value={dashboard.metrics.mySalesCount}
-            />
+            </div>
           )}
         </div>
-
-        <div className="sales-counter">
-          <Metric
-            label="Low stock"
-            value={dashboard.metrics.lowStockCount}
-            tone={dashboard.metrics.lowStockCount > 0 ? 'warning' : undefined}
-          />
-          <Metric
-            label="Out of stock"
-            value={dashboard.metrics.outOfStockCount}
-            tone={dashboard.metrics.outOfStockCount > 0 ? 'danger' : undefined}
-          />
-          <Metric
-            label="Active products"
-            value={dashboard.metrics.activeProductCount}
-          />
-          {dashboard.role === 'OWNER' && (
-            <Metric
-              label="Active staff"
-              value={dashboard.metrics.activeStaffCount}
-            />
-          )}
-        </div>
+        <dl className="price-tags">
+          <Tag label="Sales">{salesCount}</Tag>
+          <Tag label="Average sale">
+            {peso(salesCount > 0 ? todayTotal / salesCount : 0)}
+          </Tag>
+          <Tag label="Items sold">{insights ? piecesSold(insights.today) : '–'}</Tag>
+          <Tag label="Products">{metrics.activeProductCount}</Tag>
+          <Tag label="Staff">{activeStaffCount}</Tag>
+        </dl>
       </section>
 
-      <div className="dashboard-sections">
-        <section aria-labelledby="attention-heading" className="min-w-0">
-          <h2 id="attention-heading" className="sign mb-3 text-xl">
-            Needs restocking
-          </h2>
-          {dashboard.lowStockProducts.length === 0 ? (
-            <EmptyState
-              title="No low-stock products"
-              description="Nothing currently needs restocking attention."
-            />
+      {failed && (
+        <Card className="mt-5 flex flex-wrap items-center justify-between gap-3 p-4">
+          <p role="alert">The sales charts didn’t load.</p>
+          <Button variant="secondary" onClick={retry}>
+            Try again
+          </Button>
+        </Card>
+      )}
+
+      <div className="dash-grid">
+        {insights &&
+          (hasSales ? (
+            <>
+              <BusyHours report={insights.today} />
+              <BestSellers report={insights.today} products={products} />
+            </>
           ) : (
-            <Card className="overflow-hidden">
-              <ul className="divide-y divide-border">
-                {dashboard.lowStockProducts.map((product) => {
-                  const outOfStock = product.currentStock <= 0
-
-                  return (
-                    <li key={product.id}>
-                      <button
-                        type="button"
-                        aria-label={'View stock details for ' + product.name}
-                        aria-pressed={selectedProduct?.id === product.id}
-                        onClick={() => selectProduct(product)}
-                        data-selected={selectedProduct?.id === product.id}
-                        className="restock-row"
-                      >
-                        <ProductDrawing product={product} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-semibold wrap-break-words">
-                            {product.name}
-                          </span>
-                          <span className="block text-caption break-all text-muted-foreground">
-                            {product.sku}
-                          </span>
-                          <span className="mt-0.5 block text-ui text-secondary-foreground">
-                            {product.currentStock} left, reorder at{' '}
-                            {product.reorderLevel}
-                          </span>
-                        </span>
-                        <Badge
-                          variant={outOfStock ? 'danger' : 'warning'}
-                          className="shrink-0"
-                        >
-                          {outOfStock ? 'Out of stock' : 'Low stock'}
-                        </Badge>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </Card>
+            <div className="dash-full">
+              <EmptyState
+                title="No sales yet today"
+                description="Best sellers, busy hours and payments show up here after the first sale."
+              />
+            </div>
+          ))}
+        <div className="dash-stack dash-wide">
+          {stockCheck}
+          {/* With little to restock, there is room beside the latest sales. */}
+          {hasSales && low.length < 3 && products.length > 0 && (
+            <StockByCategory products={products} />
           )}
-        </section>
-
-        <section aria-labelledby="actions-heading" className="min-w-0">
-          <h2 id="actions-heading" className="sign mb-3 text-xl">
-            Quick actions
-          </h2>
-          <div className="grid gap-2">
-            <QuickLink to="/sales/new" icon="sale" primary>
-              New Sale
-            </QuickLink>
-            <QuickLink to="/receiving" icon="receiving">
-              Receive Stock
-            </QuickLink>
-            {dashboard.role === 'OWNER' ? (
-              <>
-                <QuickLink to="/adjustments" icon="adjustment">
-                  Adjust Stock
-                </QuickLink>
-                <QuickLink to="/reports" icon="reports">
-                  Reports
-                </QuickLink>
-              </>
-            ) : (
-              <QuickLink to="/inventory" icon="inventory">
-                Inventory
-              </QuickLink>
-            )}
-          </div>
-        </section>
+        </div>
+        <div className="dash-stack">
+          {hasSales ? (
+            <>
+              <PaymentSplit report={insights.today} />
+              <LatestSales report={insights.today} />
+            </>
+          ) : (
+            products.length > 0 && <StockByCategory products={products} />
+          )}
+        </div>
       </div>
     </PageContainer>
   )

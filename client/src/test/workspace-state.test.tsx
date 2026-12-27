@@ -8,11 +8,12 @@ import {
   within,
 } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { AuthContext } from '../auth/auth-context'
-import { AppShell } from '../components/AppShell'
+import { AuthProvider } from '../auth/AuthContext'
+import { clearStoredAuthSession } from '../auth/auth-storage'
+import { useAuth } from '../auth/useAuth'
 import { NewSalePage } from '../pages/NewSalePage'
 import { usePagedQuery } from '../features/workspace/usePagedQuery'
-import { renderWithRouter } from './test-utils'
+import { makeProduct, productsState, renderWithRouter } from './test-utils'
 
 it('ignores a late response after a newer search finishes', async () => {
   const pending = new Map<string, (value: string) => void>()
@@ -47,91 +48,61 @@ it('ignores a late response after a newer search finishes', async () => {
   expect(screen.queryByText('Old results')).not.toBeInTheDocument()
 })
 
-it('moves the single transaction summary between desktop inspector and inline workspace', async () => {
-  let desktop = true
+it('moves the one till between the side and a sheet as the window changes', async () => {
+  let wide = true
   const listeners = new Set<() => void>()
-  const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-    matches: desktop,
-    media: query,
-    onchange: null,
-    addEventListener: (
-      _event: string,
-      listener: EventListenerOrEventListenerObject,
-    ) => listeners.add(listener as () => void),
-    removeEventListener: (
-      _event: string,
-      listener: EventListenerOrEventListenerObject,
-    ) => listeners.delete(listener as () => void),
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => true,
-  }))
-  renderWithRouter(
-    <AuthContext.Provider
-      value={{
-        user: {
-          id: 1,
-          name: 'Owner',
-          email: 'owner@test.local',
-          role: 'OWNER',
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        get matches() {
+          return wide
         },
-        isAuthenticated: true,
-        login: async () => {},
-        logout: () => {},
-      }}
-    >
-      <AppShell>
-        <NewSalePage products={[]} />
-      </AppShell>
-    </AuthContext.Provider>,
-    '/sales/new',
+        media: query,
+        addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_: string, listener: () => void) =>
+          listeners.delete(listener),
+      }) as unknown as MediaQueryList,
   )
-  const panel = screen.getByRole('complementary', {
-    name: 'Transaction summary panel',
-  })
-  await waitFor(() =>
-    expect(
-      within(panel).getByRole('button', { name: 'Record Sale' }),
-    ).toBeInTheDocument(),
-  )
-  expect(screen.getAllByRole('button', { name: 'Record Sale' })).toHaveLength(1)
-  const payment = within(panel).getByRole('group', { name: 'Payment method' })
-  expect(screen.getAllByRole('group', { name: 'Payment method' })).toHaveLength(
-    1,
-  )
+  renderWithRouter(<NewSalePage {...productsState([makeProduct()])} />)
+  fireEvent.click(screen.getByRole('button', { name: /^Add Cola/ }))
+  const side = within(screen.getByRole('complementary', { name: 'This sale' }))
   expect(
-    within(payment)
+    within(side.getByRole('group', { name: 'How are they paying?' }))
       .getAllByRole('button')
       .map((button) => button.textContent),
-  ).toEqual(['CASH', 'GCASH', 'MAYA'])
-  fireEvent.click(within(payment).getByRole('button', { name: 'GCASH' }))
-  expect(
-    within(payment).getByRole('button', { name: 'GCASH' }),
-  ).toHaveAttribute('aria-pressed', 'true')
-  expect(document.querySelector('.transaction-summary-inline')).toBeNull()
+  ).toEqual(['Cash', 'GCash', 'Maya'])
+  fireEvent.click(side.getByRole('button', { name: 'GCash' }))
+
   act(() => {
-    desktop = false
+    wide = false
     listeners.forEach((listener) => listener())
   })
-  expect(
-    document.querySelector('.transaction-summary-inline'),
-  ).toContainElement(screen.getByRole('button', { name: 'Record Sale' }))
-  expect(
-    within(panel).queryByRole('button', { name: 'Record Sale' }),
-  ).not.toBeInTheDocument()
-  expect(screen.getAllByRole('button', { name: 'Record Sale' })).toHaveLength(1)
-  expect(
-    document.querySelector('.transaction-summary-inline'),
-  ).toContainElement(screen.getByRole('group', { name: 'Payment method' }))
-  expect(
-    within(panel).queryByRole('group', { name: 'Payment method' }),
-  ).not.toBeInTheDocument()
-  expect(screen.getAllByRole('group', { name: 'Payment method' })).toHaveLength(
-    1,
-  )
-  expect(screen.getByRole('button', { name: 'GCASH' })).toHaveAttribute(
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Pay/ }))
+  const sheet = within(screen.getByRole('dialog', { name: 'This sale' }))
+  expect(sheet.getByLabelText('Cola 1L quantity')).toHaveValue(1)
+  expect(sheet.getByRole('button', { name: 'GCash' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
-  media.mockRestore()
+  expect(screen.getAllByRole('button', { name: 'Record sale' })).toHaveLength(1)
+})
+
+it('forgets unfinished work on sign-out only', () => {
+  sessionStorage.setItem('tindatrack.auth', 'session')
+  sessionStorage.setItem('tindatrack.draft.1.sale', '{}')
+  function SignOut() {
+    const { logout } = useAuth()
+    return <button onClick={logout}>Sign out</button>
+  }
+  render(
+    <AuthProvider>
+      <SignOut />
+    </AuthProvider>,
+  )
+  // An expired session signs in again and carries on.
+  act(() => clearStoredAuthSession())
+  expect(sessionStorage.getItem('tindatrack.draft.1.sale')).toBe('{}')
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(sessionStorage.getItem('tindatrack.draft.1.sale')).toBeNull()
 })

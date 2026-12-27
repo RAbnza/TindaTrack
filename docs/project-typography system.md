@@ -14,7 +14,7 @@ This uses the platform’s UI font, including Segoe UI on Windows. The previous 
 
 The stack is defined once as `--font-sans` in `client/src/index.css` and consumed by the body. Form controls inherit the family without overriding their size and weight utilities.
 
-Sign lettering is Archivo, a variable font served with the site from `@fontsource-variable/archivo` and defined as `--font-sign` in `client/src/store.css`. Apply it with the `sign` class. Use it for the logo's name, page titles, section titles on Dashboard and reports, product names in the side panel, prices on shelf labels, stock counts and totals. Do not use it for sentences, labels, buttons or table cells.
+Sign lettering is Archivo, a variable font served with the site from `@fontsource-variable/archivo` and defined as `--font-sign` in `client/src/store.css`. Apply it with the `sign` class. Use it for the logo's name, page titles, section titles on Dashboard and reports, prices on shelf labels, stock counts and totals. Do not use it for sentences, labels, buttons or table cells.
 
 ## Weights
 
@@ -83,4 +83,4 @@ Small text on soft semantic backgrounds uses the existing secondary foreground f
 <p className="metric-value sign">₱4,820.50</p>
 ```
 
-Dashboard layout responds to the actual width of its page container, rather than the browser width alone. This preserves readable text when the left navigation and side panel reduce the central workspace.
+Dashboard layout responds to the actual width of its page container, rather than the browser width alone. This preserves readable text when the left navigation or the till narrows the page.

@@ -1,80 +1,86 @@
+import { Link } from 'react-router-dom'
 import { ProductDrawing } from '../../components/store/ProductDrawing'
 import { Badge, Button } from '../../components/ui'
 import type { Product } from '../../types/product'
+import { peso } from '../workspace/format'
 
 type ProductCardProps = {
   product: Product
-  selected?: boolean
-  onSelect?: () => void
+  /** Given to owners only. Staff can look and receive, not change. */
+  onEdit?: () => void
 }
 
-const pesoFormatter = new Intl.NumberFormat('en-PH', {
-  style: 'currency',
-  currency: 'PHP',
-})
-
-/** One product on its own bit of shelf, priced at the edge. */
-export function ProductCard({
-  product,
-  selected = false,
-  onSelect,
-}: ProductCardProps) {
-  const outOfStock = product.currentStock <= 0
-
+/** One product on its own bit of shelf, with everything you can do to it. */
+export function ProductCard({ product, onEdit }: ProductCardProps) {
+  const { id, name, sku, category, currentStock, reorderLevel, active } = product
+  const outOfStock = currentStock <= 0
   return (
-    <article className="inventory-item" data-selected={selected}>
+    <article className="inventory-item" aria-label={name}>
       <div className="item-shelf">
         <ProductDrawing product={product} />
         <p
           className={[
             'item-stock',
-            outOfStock
-              ? 'text-destructive'
-              : product.lowStock
-                ? 'text-warning'
-                : '',
+            outOfStock ? 'text-destructive' : product.lowStock ? 'text-warning' : '',
           ].join(' ')}
         >
-          <span className="sign">{product.currentStock}</span> in stock
+          <span className="sign">{currentStock}</span> in stock
         </p>
       </div>
       <p className="item-price sign">
         <span className="sr-only">Price </span>
-        {pesoFormatter.format(Number(product.sellingPrice))}
+        {peso(product.sellingPrice)}
       </p>
-
       <div className="flex flex-1 flex-col p-4 pt-3">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="min-w-0 text-base font-semibold wrap-break-words">
-            {product.name}
-          </h2>
-          {product.lowStock && (
-            <Badge
-              variant={outOfStock ? 'danger' : 'warning'}
-              className="shrink-0"
-            >
-              {outOfStock ? 'Out of stock' : 'Low stock'}
-            </Badge>
+          <h2 className="min-w-0 text-base font-semibold wrap-break-words">{name}</h2>
+          {!active ? (
+            <Badge className="shrink-0">Not for sale</Badge>
+          ) : (
+            product.lowStock && (
+              <Badge
+                variant={outOfStock ? 'danger' : 'warning'}
+                className="shrink-0"
+              >
+                {outOfStock ? 'Out of stock' : 'Low stock'}
+              </Badge>
+            )
           )}
         </div>
         <p className="mt-0.5 text-caption wrap-break-words text-muted-foreground">
-          {product.sku}
-          {product.category && ` · ${product.category}`}
+          {sku}
+          {category && ` · ${category}`} · warns at {reorderLevel}
         </p>
-
-        {onSelect && (
-          <div className="mt-auto pt-4">
+        <div className="item-actions">
+          {active && (
+            <Link
+              to={`/receiving?products=${id}`}
+              aria-label={`Receive ${name}`}
+              className="item-action"
+            >
+              Receive
+            </Link>
+          )}
+          {active && onEdit && (
+            <Link
+              to={`/adjustments?products=${id}`}
+              aria-label={`Correct ${name}`}
+              className="item-action"
+            >
+              Correct
+            </Link>
+          )}
+          {onEdit && (
             <Button
               variant="secondary"
-              onClick={onSelect}
-              aria-label={'View stock details for ' + product.name}
-              aria-pressed={selected}
-              className="w-full"
+              aria-label={`Edit ${name}`}
+              className="item-action"
+              onClick={onEdit}
             >
-              View stock details
+              Edit
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </article>
   )

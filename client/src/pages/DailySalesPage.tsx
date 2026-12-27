@@ -16,7 +16,7 @@ import { Input, FormField } from '../components/ui/Field'
 import { browseDailySales } from '../api/workspace.api'
 import { getDailySales } from '../api/reports.api'
 import { usePagedQuery } from '../features/workspace/usePagedQuery'
-import { pesoFormatter } from '../features/workspace/format'
+import { paymentLabel, pesoFormatter } from '../features/workspace/format'
 import type { DailySalesReport } from '../types/report'
 
 function getLocalDateInputValue(): string {
@@ -162,7 +162,7 @@ export function DailySalesPage() {
       <div className="no-print">
         <PageHeader
           title="Daily Sales"
-          description="Review the selected Manila business day, with totals across every transaction."
+          description="Every sale recorded on the day you pick."
           actions={
             <>
               <Button
@@ -183,7 +183,7 @@ export function DailySalesPage() {
           }
         />
         <Card surface="tint" className="mt-5 p-4">
-          <FormField id="report-date" label="Business date">
+          <FormField id="report-date" label="Day">
             <Input
               id="report-date"
               className="max-w-xs"
@@ -210,7 +210,7 @@ export function DailySalesPage() {
         ) : (
           report && (
             <>
-              <div className="sales-board sales-sign mt-5">
+              <div className="sales-sign mt-5">
                 <Card surface="bare">
                   <p>Total sales</p>
                   <p className="metric-value sign">
@@ -218,7 +218,7 @@ export function DailySalesPage() {
                   </p>
                 </Card>
                 <Card surface="bare">
-                  <p>Transactions</p>
+                  <p>Sales</p>
                   <p className="metric-value sign">
                     {report.saleCount}
                   </p>
@@ -231,7 +231,7 @@ export function DailySalesPage() {
                 {report.sales.length === 0 ? (
                   <EmptyState
                     title="No sales for this date"
-                    description="No sales were recorded for the selected business day."
+                    description="Nothing was sold on the day you picked."
                   />
                 ) : (
                   <DataTable
@@ -253,7 +253,7 @@ export function DailySalesPage() {
                           </p>
                         </td>
                         <td>
-                          <Badge variant="info">{sale.paymentMethod}</Badge>
+                          <Badge variant="info">{paymentLabel(sale.paymentMethod)}</Badge>
                         </td>
                         <td>{sale.recordedBy.name}</td>
                         <td className="numeric font-semibold">
@@ -305,7 +305,7 @@ export function DailySalesPage() {
             <p>Daily Sales Report · {formatReportDate(printReport.date)}</p>
           </header>
           <p>
-            {printReport.saleCount} transactions ·{' '}
+            {printReport.saleCount} sales ·{' '}
             {pesoFormatter.format(Number(printReport.totalSalesAmount))}
           </p>
           {printReport.sales.map((sale) => (
@@ -314,7 +314,7 @@ export function DailySalesPage() {
                 Sale #{sale.id} · {formatSaleDateTime(sale.createdAt)}
               </h2>
               <p>
-                {sale.paymentMethod} · {sale.recordedBy.name} ·{' '}
+                {paymentLabel(sale.paymentMethod)} · {sale.recordedBy.name} ·{' '}
                 {pesoFormatter.format(Number(sale.totalAmount))}
               </p>
               <table className="data-table">

@@ -2,6 +2,8 @@
 @import "./store.css";
 @import "./workspace.css";
 @import "./design-system.css";
+@import "./till.css";
+@import "./charts.css";
 
 /* Warm paper and wood around the store's blue. Raw paint colours: store.css. */
 :root {
@@ -49,7 +51,6 @@
   --surface-tint: #fdf7e9;
   --navigation: #f4e9d2;
   --navigation-width: 14rem;
-  --inspector-width: 20rem;
   --content-width: 82rem;
   --shell-header-height: 4rem;
 }
@@ -281,11 +282,6 @@
     overscroll-behavior-y: contain;
   }
 
-  .shell-inspector {
-    display: none;
-    min-height: 0;
-  }
-
   .page-container {
     width: 100%;
     max-width: var(--content-width);
@@ -326,22 +322,6 @@
     }
   }
 
-  /* The third column is there only while it has something to show. */
-  @media (min-width: 1280px) {
-    .shell-body[data-panel='true'] {
-      grid-template-columns:
-        var(--navigation-width) minmax(0, 1fr)
-        var(--inspector-width);
-    }
-
-    .shell-body[data-panel='true'] .shell-inspector {
-      display: block;
-      overflow-y: auto;
-      border-left: 1px solid var(--border);
-      background: var(--navigation);
-    }
-  }
-
   @container page (min-width: 34rem) {
     .inventory-product-grid,
     .record-grid {
@@ -371,7 +351,7 @@
  * dialog. No PDF dependency is needed.
  */
 @media print {
-  .application-root, .app-shell, .shell-body, .workspace-canvas,
+  .application-root, .app-shell, .shell-body, .workspace-canvas, .workbench,
   #workspace-content, .page-container, .page-content {
     display: block !important;
     position: static !important;
@@ -384,7 +364,7 @@
     border: 0 !important;
     box-shadow: none !important;
   }
-  .shell-header, .shell-awning, .shell-navigation, .shell-inspector { display: none !important; }
+  .shell-header, .shell-awning, .shell-navigation, .till, .till-bar { display: none !important; }
 
   @page {
     margin: 14mm;

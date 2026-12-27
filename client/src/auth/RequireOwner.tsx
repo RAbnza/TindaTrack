@@ -27,7 +27,7 @@ export function RequireOwner({
   ) {
     return (
       <Navigate
-        to="/inventory"
+        to="/products"
         replace
       />
     )

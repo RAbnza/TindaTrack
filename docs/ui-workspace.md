@@ -7,29 +7,45 @@ The signed-in app is the inside of the store on the landing page: a painted sign
 - A 64px signboard holds the logo, the name and the New Sale button. A striped awning hangs below it.
 - The 224px left sidebar groups role-aware routes and account controls. A yellow tag marks the current page.
 - The page sits directly on the cream background, up to 1312px wide.
-- A 320px side panel appears only when it has something to show: the picked product on Dashboard and Inventory, or the live summary on New Sale, Receive Stock and Adjust Stock. Every other page uses the full width.
+- New Sale, Receive Stock and Correct Stock place the till beside the products when there is room. Every other page uses the full width.
 
-Transaction pages place their summary in the side panel through a React portal, so checkout controls are never duplicated. Transaction state remains owned by the page. Related navigation and route access keep the existing owner/staff boundaries.
+`/inventory` was merged into `/products` and redirects there. Staff can look at products and receive stock; only owners see Add, Edit and Correct, the sales charts and report data.
 
-Dashboard and Inventory selections remain read-only. Inventory details expose the existing selling price/category, while Dashboard uses only its supplied stock fields. The panel links to Receive Stock, and for owners to Adjust Stock. Staff do not gain owner metrics or report access.
+## Products and the till
+
+`Workbench` lays out the three pages that change stock. `ProductPicker` shows products as tiles: tap to add, tap again for one more, with the count on the tile. `TillLines` lists what was picked, with the quantity, cost and remove controls on each line, so there is no separate view to open.
+
+- **New Sale:** the till has the total, payment method and, for cash, `ChangeCalculator`. The cash amount is only a counter aid; it isn't sent to the server or printed.
+- **Receive Stock:** each line also has a cost, and the till has the supplier and reference.
+- **Correct Stock:** one product at a time. The person picks what happened, and `correction.ts` works out the difference and the reason. Taking stock away still asks for confirmation.
+
+`/receiving?products=3,8` and `/adjustments?products=3` open with those products picked. Product cards and the dashboard's stock check use these links. `/products?show=low` opens the low-stock list.
+
+## Unfinished work
+
+`useDraft` keeps a sale, delivery or correction in `sessionStorage`, separately for each account, so it survives page changes and a refresh. Signing out clears it and so does closing the tab. An expired session keeps it, so the person can sign in again and finish.
+
+## Dashboard
+
+The owner's dashboard uses `/api/dashboard`, `/api/products` and the daily sales report: the whole of today, plus only the totals for each of the six days before. Staff see their own number of sales and the stock check, and no report is requested for them.
+
+Charts live in `client/src/components/charts` and `client/src/features/dashboard`, with styles in `client/src/charts.css`. They are plain HTML and CSS, so there is no chart library. Columns show their value on hover and with the arrow keys, and larger charts can switch to a table. Colours are listed in [ui-color-theme.md](ui-color-theme.md#chart-colours).
 
 ## Responsive behavior
 
-| Viewport | Navigation | Context |
+| Viewport | Navigation | Till |
 | --- | --- | --- |
-| Below 768px | Left modal sheet | Product details in a right sheet; transaction summary within the page |
-| 768–1279px | Persistent sidebar | Product details in a right sheet; transaction summary within the page |
-| 1280px and above | Persistent sidebar | Side panel, shown only when needed |
+| Below 768px | Left modal sheet | Bar along the bottom that opens the till as a sheet |
+| 768–1023px | Persistent sidebar | Bar along the bottom that opens the till as a sheet |
+| 1024px and above | Persistent sidebar | Beside the products, always open |
 
-On tablet/mobile, the transaction summary is a compact sticky card before the item workspace. Item count, units, estimate, validation, and final action remain accessible. Metadata can be expanded through Details. Catalog browsing and selected-item editing are separate views at every size, with internal scrolling and pagination.
+The same work stays in the till when the window crosses 1024px. Changing pages moves focus to the working page. Sheets keep focus inside, close with Escape and return focus to the button that opened them.
 
-Opening the side panel narrows the page, so the picked product is scrolled back into view. Closing it returns focus to the button that opened it. Desktop resizing moves the same summary to/from the inspector. Route changes reset workspace context and move focus to the working page. Native navigation/product sheets retain focus containment, Escape dismissal, and focus restoration.
-
-Dashboard/Inventory retain their existing container-query layouts. New filter grids respond to actual content width: at 480px they use horizontal space; below that controls stack. History tables have independently scrollable horizontal/vertical regions, sticky headers, and bounded pages.
+Grids and filters respond to the width of the page, not the window. History tables scroll inside their own region with sticky headers and bounded pages.
 
 ## Design system
 
-The palette and its implementation are synchronized in [ui-color-theme.md](ui-color-theme.md). Navigation uses a darker cream; filter sections use a lighter tint; the transaction summary is a white till receipt; selected records use the blue accent surface. Existing typography remains documented in [project-typography system.md](project-typography%20system.md).
+The palette and its implementation are synchronized in [ui-color-theme.md](ui-color-theme.md). Navigation uses a darker cream; filter sections use a lighter tint; the till is a white receipt; picked products use the blue accent surface. Existing typography remains documented in [project-typography system.md](project-typography%20system.md).
 
 Buttons use 6px corners and cards 8px. Surfaces are flat: no gradients, blur or raised shadows, except under dialogs, sheets and toasts. Primary targets remain at least 44px. Shared field controls, pagination, table regions, quantity controls, and workflow surfaces live under `client/src/components`.
 
@@ -39,7 +55,7 @@ Buttons use 6px corners and cards 8px. Surfaces are flat: no gradients, blur or 
 
 `product-drawing.ts` picks a drawing from the product's category, then from its name, by looking for common English and Filipino words. Anything else gets a plain box. To cover a new category, add its words there. Drawings are decoration and hidden from screen readers.
 
-The logo is a T made of an awning on its post. `client/public/favicon.svg` and `client/src/components/BrandMark.tsx` hold the same drawing, so change both together.
+The logo is a T made of an awning on its post. `client/public/favicon.svg` and `client/src/components/BrandMark.tsx` hold the same drawing, so change both together. Browsers keep tab icons for a long time, so also raise the `?v=` number on the icon link in `client/index.html`.
 
 ## Sign-in and setup
 
@@ -49,6 +65,6 @@ Workflow and API decisions are documented in [ui-workflows-and-pagination.md](ui
 
 ## Browser review
 
-Review 360px, 390px, 768px, 1024px, 1280px, and 1440px with owner/staff accounts. Check long product names and references, catalog/selected-item scroll boundaries, direct quantity entry, cost validation on another item page, error/retry states, and summary resizing.
+Review 360px, 390px, 768px, 1024px, 1280px, and 1440px with owner/staff accounts. Check long product names and references, a till with many lines, typing a quantity, a missing cost, error and retry states, and moving across the 1024px till breakpoint with unfinished work.
 
-Check table horizontal scrolling, keyboard access to pagination/evidence/details, sheets and reduction confirmation, full-day CSV/print, and browser print pagination. Desktop visual inspection was possible; a complete mobile/tablet and cross-browser pass remains a manual QA item.
+Check table horizontal scrolling, keyboard access to pagination/evidence/details, sheets and reduction confirmation, full-day CSV/print, and browser print pagination. The layouts were checked in Chrome only, from 320px to 1920px; other browsers remain a manual check.
