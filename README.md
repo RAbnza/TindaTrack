@@ -12,7 +12,7 @@ https://tindatrack.pages.dev/
 
 **API Health**
 
-https://tindatrack-production-1d8a.up.railway.app/health
+https://tindatrack-3fuz.onrender.com/health
 
 ### Production Hosting
 
@@ -21,10 +21,10 @@ Frontend
 → Cloudflare Pages
 
 Backend
-→ Railway
+→ Render
 
 Database
-→ Railway PostgreSQL
+→ Neon PostgreSQL
 ```
 
 ---
@@ -262,8 +262,8 @@ Restricted actions are enforced by backend RBAC.
 ### Deployment
 
 - Cloudflare Pages
-- Railway
-- Railway PostgreSQL
+- Render
+- Neon PostgreSQL
 
 ---
 
@@ -708,26 +708,26 @@ Production uses:
 Cloudflare Pages
 → React/Vite frontend
 
-Railway
+Render
 → Node/Express backend
 
-Railway PostgreSQL
+Neon PostgreSQL
 → production database
 ```
 
-The backend deployment runs committed Prisma migrations using:
+The backend build runs committed Prisma migrations using:
 
 ```bash
 npm run db:migrate:deploy --workspace server
 ```
 
-Railway uses:
+Render uses:
 
 ```text
 GET /health
 ```
 
-as the API health-check endpoint.
+as the API health-check endpoint. A scheduled job also requests it every 13 minutes, because Render's free web services sleep after 15 minutes without traffic.
 
 The Cloudflare Pages deployment supports React Router SPA deep links, including direct requests and refreshes on routes such as:
 
@@ -787,7 +787,7 @@ More detailed design documentation is available under `docs/`.
 - [`Project Stories`](docs/project-stories.md) — functional scope and workflows
 - [`UI Workspace`](docs/ui-workspace.md) — application workspace and interaction structure
 - [`UI Color Theme`](docs/ui-color-theme.md) — semantic visual system and design tokens
-- [`Deployment`](docs/deployment.md) — Cloudflare Pages, Railway, PostgreSQL, environment configuration, migrations, health checks, and SPA behavior
+- [`Deployment`](docs/deployment.md) — Cloudflare Pages, Render, Neon PostgreSQL, environment configuration, migrations, health checks, and SPA behavior
 
 ---
 

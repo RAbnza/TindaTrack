@@ -11,10 +11,10 @@ Frontend
 → Cloudflare Pages
 
 Backend
-→ Railway
+→ Render
 
 Database
-→ Railway PostgreSQL
+→ Neon PostgreSQL
 ```
 
 The application remains a modular monolith.
@@ -29,7 +29,7 @@ Frontend:
 https://tindatrack.pages.dev/
 
 Backend health:
-https://tindatrack-production-1d8a.up.railway.app/health
+https://tindatrack-3fuz.onrender.com/health
 
 
 ---
@@ -51,7 +51,7 @@ https://tindatrack-production-1d8a.up.railway.app/health
                   │ Authorization: Bearer <JWT>
                   ▼
 ┌────────────────────────────────────┐
-│ Railway                            │
+│ Render                             │
 │                                    │
 │ Node.js + Express                  │
 │ CORS                               │
@@ -66,7 +66,7 @@ https://tindatrack-production-1d8a.up.railway.app/health
                   │ DATABASE_URL
                   ▼
 ┌────────────────────────────────────┐
-│ Railway PostgreSQL                 │
+│ Neon PostgreSQL                    │
 │                                    │
 │ PostgreSQL                         │
 │ Prisma ORM                         │
@@ -114,12 +114,12 @@ The production frontend requires:
 VITE_API_BASE_URL
 ```
 
-It points to the deployed Railway backend.
+It points to the deployed Render backend.
 
 Example:
 
 ```env
-VITE_API_BASE_URL="https://<railway-backend>.up.railway.app"
+VITE_API_BASE_URL="https://<render-service>.onrender.com"
 ```
 
 The value should contain the backend origin only.
@@ -130,16 +130,16 @@ For example:
 
 ```text
 VITE_API_BASE_URL
-https://example.up.railway.app
+https://example.onrender.com
 
 Application request
 /api/products
 
 Final request
-https://example.up.railway.app/api/products
+https://example.onrender.com/api/products
 ```
 
-`VITE_API_BASE_URL` is public frontend configuration and is embedded into the Vite build.
+`VITE_API_BASE_URL` is public frontend configuration and is embedded into the Vite build. After changing it, redeploy the frontend for the new value to take effect.
 
 Secrets must never be placed in `VITE_*` environment variables.
 
@@ -232,31 +232,39 @@ The backend is located in:
 server/
 ```
 
-and is deployed as a Node.js service on **Railway**.
+and is deployed as a Node.js web service on **Render**, using the free instance type in the Singapore region.
+
+The Render root directory is left blank so the build runs from the repository root, where the npm workspaces are defined.
 
 ---
 
-## Railway Build Command
+## Render Build Command
 
-The Railway backend build runs:
+The Render backend build runs:
 
 ```bash
-npm run db:generate --workspace server && npm run build --workspace server
+npm ci --include=dev && npm run db:generate --workspace server && npm run build --workspace server && npm run db:migrate:deploy --workspace server
 ```
 
 This performs:
 
 ```text
+Dependency installation
+        ↓
 Prisma Client generation
         ↓
 TypeScript compilation
+        ↓
+Prisma migrations
 ```
+
+`--include=dev` ensures the TypeScript compiler and Prisma CLI, which are development dependencies, are installed for the build.
 
 ---
 
-## Railway Pre-Deploy Command
+## Production Migration Step
 
-Before a new backend deployment becomes active, Railway runs:
+Render's pre-deploy command is not available on free web services, so migrations run as the last step of the build command:
 
 ```bash
 npm run db:migrate:deploy --workspace server
@@ -270,7 +278,9 @@ prisma migrate deploy
 
 against the production database.
 
-The pre-deploy migration step ensures committed schema migrations are applied before the new application version begins serving traffic.
+This ensures committed schema migrations are applied before the new application version begins serving traffic. If a migration fails, the build fails and the new version is not deployed.
+
+The previous version keeps serving traffic while migrations run, so schema changes should remain compatible with it.
 
 Production deployment must never use:
 
@@ -282,7 +292,7 @@ prisma migrate dev
 
 ---
 
-## Railway Start Command
+## Render Start Command
 
 The production server starts using:
 
@@ -296,27 +306,35 @@ which runs the compiled Node.js server.
 
 # Backend Environment Variables
 
-The Railway backend requires the following production environment configuration:
+The following variables are configured on the Render service:
 
 ```text
 DATABASE_URL
 JWT_SECRET
 CLIENT_ORIGIN
+NODE_VERSION
+```
+
+Render supplies these automatically, so they are not set manually:
+
+```text
 NODE_ENV
 PORT
 ```
 
 ## DATABASE_URL
 
-The production `DATABASE_URL` comes from the Railway PostgreSQL service.
+The production `DATABASE_URL` comes from the Neon project.
 
-The backend service references the PostgreSQL connection variable rather than committing database credentials to the repository.
+Use Neon's direct connection string, with connection pooling turned off, because the same value is used for Prisma migrations. The hostname should not contain `-pooler`.
+
+The value is stored in Render's environment configuration rather than committed to the repository.
 
 Conceptually:
 
 ```text
 DATABASE_URL
-→ Railway PostgreSQL connection string
+→ Neon PostgreSQL direct connection string
 ```
 
 The actual connection string and credentials must remain private.
@@ -366,6 +384,16 @@ The Express CORS configuration uses this value to permit browser requests from t
 
 ---
 
+## NODE_VERSION
+
+`NODE_VERSION` selects the Node.js version used by Render:
+
+```env
+NODE_VERSION="24"
+```
+
+---
+
 ## NODE_ENV
 
 Production uses:
@@ -373,6 +401,8 @@ Production uses:
 ```env
 NODE_ENV="production"
 ```
+
+Render sets this value at runtime.
 
 This also causes production environment validation to require the deployment-specific configuration.
 
@@ -388,7 +418,7 @@ PORT
 
 from the environment.
 
-Railway supplies the service port at deployment time, so a hard-coded production port is not required.
+Render supplies the service port at runtime, so a hard-coded production port is not required.
 
 For local development, the default remains:
 
@@ -408,8 +438,8 @@ https://<frontend>.pages.dev
 
         ↓ HTTPS
 
-Railway
-https://<backend>.up.railway.app
+Render
+https://<backend>.onrender.com
 ```
 
 The backend CORS policy allows requests from:
@@ -432,7 +462,9 @@ for the application frontend.
 
 # PostgreSQL
 
-Production PostgreSQL is hosted by **Railway PostgreSQL**.
+Production PostgreSQL is hosted by **Neon**, in the same region as the Render backend.
+
+Neon's free plan suspends the database after a short period of inactivity and resumes it on the next query, so the first request after an idle period can be slightly slower.
 
 The backend communicates with PostgreSQL through:
 
@@ -447,11 +479,11 @@ The flow is:
 ```text
 Cloudflare frontend
         ↓
-Railway Express API
+Render Express API
         ↓
 Prisma
         ↓
-Railway PostgreSQL
+Neon PostgreSQL
 ```
 
 Only the backend owns database access.
@@ -485,13 +517,11 @@ The deployment flow is:
 ```text
 Committed migration files
         ↓
-Railway deployment begins
+Render build begins
         ↓
 Prisma Client generation
         ↓
 Server build
-        ↓
-Railway pre-deploy command
         ↓
 prisma migrate deploy
         ↓
@@ -520,7 +550,7 @@ A healthy deployment returns:
 }
 ```
 
-Railway uses `/health` as the backend health-check path.
+Render uses `/health` as the backend health-check path.
 
 This endpoint intentionally does not expose:
 
@@ -533,6 +563,20 @@ This endpoint intentionally does not expose:
 
 Its purpose is only to confirm that the API process is alive and accepting requests.
 
+## Keeping the Backend Awake
+
+Render's free web services sleep after 15 minutes without traffic, and the next request can take about a minute while the service starts.
+
+To avoid this, a cron-job.org job requests the health endpoint every 13 minutes:
+
+```text
+GET https://tindatrack-3fuz.onrender.com/health
+```
+
+The job should request `/health` rather than an `/api` route. `/health` does not query the database, so Neon can still suspend when idle and conserve its free compute hours.
+
+Render's free allowance is 750 instance hours per workspace each calendar month. One continuously running service uses at most 744 hours, so a second always-on free service in the same workspace would exceed the allowance.
+
 ---
 
 # Authentication
@@ -544,7 +588,7 @@ The production authentication flow is:
 ```text
 User logs in
         ↓
-Railway Express API authenticates credentials
+Render Express API authenticates credentials
         ↓
 Server returns JWT
         ↓
@@ -589,25 +633,30 @@ Output:
 client/dist
 
 Environment:
-VITE_API_BASE_URL=https://<railway-backend>
+VITE_API_BASE_URL=https://<render-service>.onrender.com
 ```
 
 ---
 
-## Railway Backend
+## Render Backend
 
 ```text
 Platform:
-Railway
+Render (free web service)
+
+Region:
+Singapore
+
+Root directory:
+blank
 
 Source:
 GitHub repository
 
 Build:
+npm ci --include=dev &&
 npm run db:generate --workspace server &&
-npm run build --workspace server
-
-Pre-deploy:
+npm run build --workspace server &&
 npm run db:migrate:deploy --workspace server
 
 Start:
@@ -616,27 +665,36 @@ npm run start --workspace server
 Health check:
 /health
 
+Keep-awake job:
+cron-job.org → GET /health every 13 minutes
+
 Environment:
 DATABASE_URL
 JWT_SECRET
 CLIENT_ORIGIN
+NODE_VERSION
+
+Supplied by Render:
 NODE_ENV
 PORT
 ```
 
 ---
 
-## Railway PostgreSQL
+## Neon PostgreSQL
 
 ```text
 Platform:
-Railway PostgreSQL
+Neon
+
+Region:
+Singapore
 
 Consumed by:
 Express backend only
 
 Connection:
-DATABASE_URL
+DATABASE_URL (direct, not pooled)
 
 Schema management:
 Prisma migrations
@@ -646,55 +704,49 @@ Prisma migrations
 
 # Deployment Sequence
 
-The production deployment was configured in the following order:
+To set up the production deployment from scratch, follow this order:
 
 ```text
-1. Create Railway project.
+1. Create a Neon project and copy its direct connection string.
 
-2. Provision Railway PostgreSQL.
+2. Create a Render web service from the GitHub repository.
 
-3. Create Railway backend service from the GitHub repository.
+3. Leave the root directory blank and select the same region as Neon.
 
-4. Configure Railway backend environment variables.
+4. Configure the backend build and start commands.
 
-5. Configure the Prisma Client generation and backend build command.
+5. Configure DATABASE_URL, JWT_SECRET, CLIENT_ORIGIN, and NODE_VERSION.
+   CLIENT_ORIGIN is the Cloudflare Pages frontend origin.
 
-6. Configure:
-   prisma migrate deploy
-   as the Railway pre-deploy command.
+6. Configure /health as the Render health check.
 
-7. Configure:
-   npm run start --workspace server
-   as the production start command.
+7. Deploy the backend. The build also applies Prisma migrations.
 
-8. Configure /health as the Railway health check.
+8. Verify GET /health.
 
-9. Deploy the backend.
+9. Create the Cloudflare Pages project from the same GitHub repository.
 
-10. Generate the Railway backend public domain.
-
-11. Verify GET /health.
-
-12. Create the Cloudflare Pages project from the same GitHub repository.
-
-13. Configure:
+10. Configure:
     npm run build --workspace client
 
-14. Configure:
+11. Configure:
     client/dist
     as the frontend build output.
 
-15. Configure VITE_API_BASE_URL
-    with the Railway backend origin.
+12. Configure VITE_API_BASE_URL
+    with the Render backend origin.
 
-16. Deploy the frontend.
+13. Deploy the frontend.
 
-17. Configure Railway CLIENT_ORIGIN
-    with the Cloudflare Pages frontend origin.
+14. If the frontend origin differs from CLIENT_ORIGIN,
+    update CLIENT_ORIGIN and redeploy the backend.
 
-18. Redeploy the backend with the final CORS configuration.
+15. Create the first OWNER account immediately.
+    Setup is public until an account exists.
 
-19. Verify authentication, API requests, database access,
+16. Schedule GET /health every 13 minutes.
+
+17. Verify authentication, API requests, database access,
     and SPA deep links.
 ```
 
@@ -709,9 +761,10 @@ The deployed application should be verified through the complete business workfl
 Verify:
 
 - Cloudflare Pages frontend is reachable over HTTPS.
-- Railway backend is reachable over HTTPS.
+- Render backend is reachable over HTTPS.
 - `GET /health` returns HTTP 200.
-- Railway PostgreSQL is reachable by the backend.
+- Neon PostgreSQL is reachable by the backend.
+- The keep-awake job reports successful `/health` requests.
 - Prisma migrations have been applied successfully.
 - Production environment validation passes.
 
@@ -773,7 +826,7 @@ They must load the React application rather than returning a static-host 404 pag
 
 ## CORS
 
-Verify that the Cloudflare Pages frontend can call the Railway backend using:
+Verify that the Cloudflare Pages frontend can call the Render backend using:
 
 ```text
 CLIENT_ORIGIN
@@ -803,7 +856,7 @@ client/.env.example
 server/.env.test.example
 ```
 
-Production environment values belong in Cloudflare and Railway environment-variable configuration.
+Production environment values belong in Cloudflare and Render environment-variable configuration.
 
 Public deployment URLs may be documented because they are not secrets.
 
@@ -837,26 +890,26 @@ Frontend:
 Cloudflare Pages
 
 Backend:
-Railway
+Render
 
 Database:
-Railway PostgreSQL
+Neon PostgreSQL
 
 CLIENT_ORIGIN:
 Cloudflare Pages origin
 
 VITE_API_BASE_URL:
-Railway backend origin
+Render backend origin
 
 API requests:
-Browser → Railway directly over HTTPS
+Browser → Render directly over HTTPS
 ```
 
 ---
 
 # Future Provider Changes
 
-The application is not tightly coupled to Cloudflare Pages or Railway.
+The application is not tightly coupled to Cloudflare Pages, Render, or Neon.
 
 The deployment architecture depends only on:
 
