@@ -237,7 +237,7 @@ describe(
             'heading',
             {
               name:
-                /store operations.*without the guesswork/i,
+                /^sign in$/i,
             },
           ),
         ).toBeInTheDocument()

@@ -260,7 +260,6 @@ export function NewSalePage(supplied: TransactionProductsProps) {
   return (
     <PageContainer>
       <PageHeader
-        icon="sale"
         title="New Sale"
         description="Build the order, review quantities, and record payment."
       />

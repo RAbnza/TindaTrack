@@ -15,8 +15,17 @@ import userEvent
   from '@testing-library/user-event'
 
 import {
+  Route,
+  Routes,
+} from 'react-router-dom'
+
+import {
   ApiError,
 } from '../api/api'
+
+import {
+  LandingPage,
+} from '../pages/LandingPage'
 
 import {
   LoginPage,
@@ -57,6 +66,107 @@ beforeEach(() => {
 describe(
   'LoginPage',
   () => {
+    it(
+      'fills in the demo account picked on the landing page',
+      async () => {
+        const user =
+          userEvent.setup()
+
+        renderWithRouter(
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <LandingPage />
+              }
+            />
+            <Route
+              path="/login"
+              element={
+                <LoginPage />
+              }
+            />
+          </Routes>,
+          '/',
+        )
+
+        await user.click(
+          screen.getByRole(
+            'link',
+            {
+              name:
+                'Sign in as staff',
+            },
+          ),
+        )
+
+        expect(
+          await screen.findByLabelText(
+            'Email',
+          ),
+        ).toHaveValue(
+          'staff01@gmail.com',
+        )
+
+        await user.click(
+          screen.getByRole(
+            'button',
+            {
+              name:
+                /^sign in$/i,
+            },
+          ),
+        )
+
+        expect(
+          mocks.login,
+        ).toHaveBeenCalledExactlyOnceWith(
+          {
+            email:
+              'staff01@gmail.com',
+
+            password:
+              'staff012345',
+          },
+        )
+      },
+    )
+
+    it(
+      'starts empty for everyone else',
+      () => {
+        renderWithRouter(
+          <LoginPage />,
+          '/login',
+        )
+
+        expect(
+          screen.getByLabelText(
+            'Email',
+          ),
+        ).toHaveValue('')
+
+        expect(
+          screen.getByLabelText(
+            'Password',
+          ),
+        ).toHaveValue('')
+
+        expect(
+          screen.getByRole(
+            'link',
+            {
+              name:
+                'Get a demo login',
+            },
+          ),
+        ).toHaveAttribute(
+          'href',
+          '/#demo',
+        )
+      },
+    )
+
     it(
       'submits credentials through the auth boundary and shows loading while pending',
       async () => {

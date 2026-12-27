@@ -28,7 +28,6 @@ export function AuditHistoryPage() {
   return (
     <PageContainer>
       <PageHeader
-        icon="audit"
         title="Audit History"
         description="Trace business actions to the people and evidence behind them."
       />
@@ -92,7 +91,7 @@ export function AuditHistoryPage() {
                   <td>
                     <details>
                       <summary>View evidence</summary>
-                      <div className="rounded-lg bg-surface-tint p-3">
+                      <div className="rounded-[var(--radius-control)] bg-surface-tint p-3">
                         <AuditMetadataView log={log} />
                       </div>
                     </details>

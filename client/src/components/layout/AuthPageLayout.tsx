@@ -1,83 +1,83 @@
 import type { ReactNode } from 'react'
-
+import { Link } from 'react-router-dom'
 import { BrandMark } from '../BrandMark'
-import { IconTile } from '../ui'
+import {
+  Good,
+  SachetStrip,
+  type GoodName,
+  type SachetName,
+} from '../store/Goods'
+
+const goods: GoodName[] = [
+  'gatas', 'cola', 'cola', 'pansit', 'sabon', 'suka', 'kape', 'sardinas',
+  'candy', 'shampoo', 'itlog', 'bigas', 'cola', 'pansit', 'gatas', 'sardinas',
+  'candy', 'kape', 'suka', 'cola', 'sabon', 'itlog', 'pansit', 'bigas',
+]
+
+const strips: Array<Array<[SachetName, number]>> = [
+  [['shampoo', 5], ['kape', 4], ['tsitsirya', 6], ['gatas', 4]],
+  [['sabon', 5], ['gatas', 6], ['kape', 4], ['shampoo', 5]],
+]
 
 type AuthPageLayoutProps = {
   children: ReactNode
+  /** The page to go back to. Setup has none: nothing exists before it. */
+  backLink?: boolean
 }
 
-export function AuthPageLayout({ children }: AuthPageLayoutProps) {
-  return (
-    <main className="auth-page flex min-h-dvh items-center justify-center px-4 py-8 text-foreground sm:px-8 sm:py-12">
-      <div className="auth-frame">
-        <div className="auth-brand">
-          <BrandMark />
-          <div>
-            <p className="text-brand font-semibold tracking-tight">
-              TindaTrack
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Store operations
-            </p>
-          </div>
-        </div>
+/** The store window, with the page's form hanging in it on a tag. */
+export function AuthPageLayout({ children, backLink }: AuthPageLayoutProps) {
+  const brand = (
+    <>
+      <BrandMark />
+      TindaTrack
+    </>
+  )
 
-        <div className="auth-composition">
-          <aside className="auth-story" aria-label="About your workspace">
-            <div>
-              <IconTile icon="inventory" className="mb-6" />
-              <p className="text-caption font-semibold uppercase tracking-widest text-primary">
-                Your daily workspace
-              </p>
-              <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-tight">
-                A clear view of
-                <br />
-                your store.
-              </h2>
-              <p className="mt-4 max-w-sm text-sm leading-7 text-secondary-foreground">
-                Keep inventory, sales, and stock movements together. Give every
-                change a clear record.
-              </p>
-            </div>
-            <div className="space-y-5">
-              {[
-                {
-                  icon: 'inventory' as const,
-                  title: 'Know what is in stock',
-                  text: 'Current quantities and restocking priorities.',
-                },
-                {
-                  icon: 'sale' as const,
-                  title: 'Keep daily work moving',
-                  text: 'Sales and supplier deliveries in one place.',
-                },
-                {
-                  icon: 'audit' as const,
-                  title: 'Follow the stock trail',
-                  text: 'Recorded movements and transaction history.',
-                },
-              ].map(({ icon, title, text }) => (
-                <div className="flex items-start gap-3" key={title}>
-                  <IconTile icon={icon} />
-                  <div>
-                    <p className="text-sm font-medium">{title}</p>
-                    <p className="mt-1 text-caption leading-5 text-secondary-foreground">
-                      {text}
-                    </p>
-                  </div>
-                </div>
+  return (
+    <div className="auth">
+      <header className="auth-sign">
+        {backLink ? (
+          <Link to="/" className="auth-brand sign on-sign">
+            {brand}
+          </Link>
+        ) : (
+          <p className="auth-brand sign">{brand}</p>
+        )}
+        {backLink && (
+          <Link
+            to="/"
+            className="on-sign flex min-h-11 items-center font-semibold underline underline-offset-4"
+          >
+            Back to home
+          </Link>
+        )}
+      </header>
+
+      <div className="auth-store">
+        <div className="store-awning" />
+        <div className="auth-strips" aria-hidden="true">
+          {strips.map((side, index) => (
+            <div key={index}>
+              {side.map(([name, count]) => (
+                <SachetStrip key={name} name={name} count={count} />
               ))}
             </div>
-          </aside>
-          <div className="auth-form-surface">{children}</div>
+          ))}
         </div>
 
-        <p className="mt-6 text-center text-caption text-secondary-foreground">
-          Inventory <span aria-hidden="true">&middot;</span> Sales{' '}
-          <span aria-hidden="true">&middot;</span> Stock history
-        </p>
+        <main className="auth-tag store-tag">{children}</main>
+
+        <div className="auth-counter" aria-hidden="true">
+          <div className="store-shelf">
+            <div className="store-goods">
+              {goods.map((name, index) => (
+                <Good key={index} name={name} />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
-    </main>
+    </div>
   )
 }

@@ -1,3 +1,4 @@
+import { ProductDrawing } from '../components/store/ProductDrawing'
 import {
   useMemo,
   useState,
@@ -416,7 +417,6 @@ export function ProductManagementPage({
   return (
     <PageContainer>
       <PageHeader
-        icon="products"
         title="Products"
         description="Manage product details, selling prices, reorder levels, and availability."
         actions={
@@ -493,7 +493,7 @@ export function ProductManagementPage({
                         .value,
                     )
                   }
-                  className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  className="min-h-12 w-full rounded-[var(--radius-control)] border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
                 />
               </div>
 
@@ -522,7 +522,7 @@ export function ProductManagementPage({
                         .value,
                     )
                   }
-                  className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  className="min-h-12 w-full rounded-[var(--radius-control)] border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
                 />
               </div>
 
@@ -551,7 +551,7 @@ export function ProductManagementPage({
                     )
                   }
                   placeholder="Optional"
-                  className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  className="min-h-12 w-full rounded-[var(--radius-control)] border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
                 />
               </div>
 
@@ -587,7 +587,7 @@ export function ProductManagementPage({
                       )
                     }
                     placeholder="75.00"
-                    className="min-h-12 w-full rounded-lg border border-input bg-card py-2 pl-9 pr-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
+                    className="min-h-12 w-full rounded-[var(--radius-control)] border border-input bg-card py-2 pl-9 pr-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
                   />
                 </div>
               </div>
@@ -620,7 +620,7 @@ export function ProductManagementPage({
                         .value,
                     )
                   }
-                  className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  className="min-h-12 w-full rounded-[var(--radius-control)] border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
                 />
               </div>
 
@@ -632,7 +632,7 @@ export function ProductManagementPage({
                       Current stock
                     </p>
 
-                    <div className="flex min-h-12 items-center justify-between rounded-lg border border-border bg-secondary/40 px-4">
+                    <div className="flex min-h-12 items-center justify-between rounded-[var(--radius-control)] border border-border bg-secondary/40 px-4">
                       <span className="font-medium tabular-nums text-foreground">
                         {
                           editingProduct.currentStock
@@ -650,7 +650,7 @@ export function ProductManagementPage({
             {formError && (
               <div
                 role="alert"
-                className="mt-5 rounded-lg border border-destructive/20 bg-destructive-soft p-3 text-sm text-secondary-foreground"
+                className="mt-5 rounded-[var(--radius-control)] border border-destructive/20 bg-destructive-soft p-3 text-sm text-secondary-foreground"
               >
                 {formError}
               </div>
@@ -758,7 +758,7 @@ export function ProductManagementPage({
             )
           }
           placeholder="Search name or SKU"
-          className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
+          className="min-h-12 w-full rounded-[var(--radius-control)] border border-input bg-card px-4 text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/20"
         />
       </Card>
 
@@ -812,7 +812,7 @@ export function ProductManagementPage({
           !error &&
           filteredProducts
             .length > 0 && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="record-grid">
               {filteredProducts.map(
                 (product) => (
                   <Card
@@ -828,8 +828,10 @@ export function ProductManagementPage({
                       ' ',
                     )}
                   >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <ProductDrawing product={product} />
+
+                      <div className="min-w-0 flex-1">
                         <h2 className="truncate text-sm font-semibold text-foreground">
                           {
                             product.name

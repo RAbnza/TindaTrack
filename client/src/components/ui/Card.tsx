@@ -6,7 +6,8 @@ import type {
 type CardProps =
   HTMLAttributes<HTMLDivElement> & {
     children: ReactNode
-    surface?: 'default' | 'tint' | 'accent'
+    /** `bare` leaves the look to a class of its own. */
+    surface?: 'default' | 'tint' | 'bare'
   }
 
 export function Card({
@@ -18,10 +19,13 @@ export function Card({
   return (
     <div
       className={[
-        'ui-card rounded-xl border border-border text-card-foreground',
-        surface === 'accent' ? 'bg-accent' : surface === 'tint' ? 'bg-surface-tint' : 'bg-card',
+        'ui-card',
+        surface !== 'bare' &&
+          'rounded-[var(--radius-card)] border border-border text-card-foreground',
+        surface === 'tint' && 'bg-surface-tint',
+        surface === 'default' && 'bg-card',
         className,
-      ].join(' ')}
+      ].filter(Boolean).join(' ')}
       {...props}
     >
       {children}

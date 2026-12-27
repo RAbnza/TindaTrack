@@ -217,7 +217,6 @@ export function AdjustStockPage(supplied: TransactionProductsProps) {
   return (
     <PageContainer>
       <PageHeader
-        icon="adjustment"
         title="Adjust Stock"
         description="Record a traceable correction for one product. Use receiving or sales for normal transactions."
       />

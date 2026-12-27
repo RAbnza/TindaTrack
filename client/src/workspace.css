@@ -4,7 +4,7 @@
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--input);
-    border-radius: 0.5rem;
+    border-radius: var(--radius-control);
     background: var(--card);
     color: var(--foreground);
     outline: none;
@@ -25,10 +25,13 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 1rem 0.75rem;
     padding: 0.75rem 1rem;
     border-top: 1px solid var(--border);
     background: var(--surface-tint);
+  }
+  .pagination-bar > div {
+    flex-wrap: wrap;
   }
   .table-scroll {
     overflow: auto;
@@ -58,8 +61,12 @@
     border-bottom: 1px solid var(--border);
     vertical-align: top;
   }
-  .data-table tbody tr:hover {
+  .data-table tbody tr:hover,
+  .data-table tbody tr:focus-within {
     background: var(--surface-tint);
+  }
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
   }
   .data-table td {
     min-width: 7rem;
@@ -119,7 +126,6 @@
   }
   .browser-row.is-selected {
     background: var(--accent);
-    box-shadow: inset 3px 0 var(--primary);
   }
   .selected-item-row {
     padding: 1rem;
@@ -146,7 +152,22 @@
     position: sticky;
     top: 0;
     z-index: 10;
-    box-shadow: var(--surface-shadow);
+  }
+  /* The side panel's summary: a till receipt with torn edges. */
+  .receipt-shadow {
+    padding: 1.25rem 1rem;
+    filter: drop-shadow(0 1px 2px rgb(42 26 20 / 0.25));
+  }
+  .receipt-paper {
+    --tooth: 0.75rem;
+    padding: 1.75rem 1.25rem;
+    background: var(--card);
+    mask:
+      linear-gradient(#000 0 0) 0 50% / 100% calc(100% - var(--tooth)) no-repeat,
+      conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) 0 0 /
+        var(--tooth) calc(var(--tooth) / 2) repeat-x,
+      conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 0 100% /
+        var(--tooth) calc(var(--tooth) / 2) repeat-x;
   }
   .summary-facts {
     display: grid;
@@ -173,21 +194,43 @@
     overflow-wrap: anywhere;
   }
   .summary-total {
-    border-block: 1px solid var(--border);
+    border-block: 2px dashed var(--border);
     padding-block: 1rem;
     margin-block: 0.75rem;
   }
   .summary-total strong {
     display: block;
     margin-top: 0.25rem;
-    font-size: 1.875rem;
-    color: var(--primary);
+    font-family: var(--font-sign);
+    font-size: 2.25rem;
+    font-weight: 800;
+    font-stretch: 112%;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
   .summary-help {
     margin-block: 0.75rem;
     font-size: 0.75rem;
     color: var(--secondary-foreground);
+  }
+  .summary-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: var(--radius-control);
+    padding-inline: 0.5rem;
+  }
+  .summary-toggle:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .summary-toggle svg {
+    transition: transform var(--motion-fast);
+  }
+  .summary-toggle[aria-expanded='true'] svg {
+    transform: rotate(180deg);
   }
   .workflow-setup {
     display: grid;
@@ -200,6 +243,12 @@
     gap: 0.75rem;
     padding: 1rem;
     background: var(--surface-tint);
+  }
+  /* Keeps both views on one line on a phone. */
+  @container page (max-width: 24rem) {
+    .workspace-switcher .app-icon {
+      display: none;
+    }
   }
   @container page (min-width: 30rem) {
     .browser-filters {

@@ -1,31 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppIcon } from '../../components/AppIcon'
-
-/* Shared on purpose: the same two demo accounts the README publishes. */
-const accounts = [
-  {
-    role: 'Owner',
-    email: 'abainzarendel11@gmail.com',
-    password: 'qwerty12345',
-    can: [
-      'Everything staff can do',
-      'Manage products, suppliers and staff',
-      'Correct the stock, with a reason',
-      'See daily sales, stock movements and audit history',
-    ],
-  },
-  {
-    role: 'Staff',
-    email: 'staff01@gmail.com',
-    password: 'staff012345',
-    can: [
-      'Record sales and print receipts',
-      'Receive deliveries',
-      'Check what’s in stock',
-    ],
-  },
-]
+import { demoAccounts } from '../../config/demo-accounts'
 
 function CopyValue({ label, value }: { label: string; value: string }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -74,8 +50,8 @@ export function DemoAccounts() {
       </div>
 
       <div className="lp-tags">
-        {accounts.map(({ role, email, password, can }) => (
-          <article key={role} className="lp-id" data-role={role} data-id-tag>
+        {demoAccounts.map(({ role, email, password, can }) => (
+          <article key={role} className="lp-id store-tag" data-role={role} data-id-tag>
             <h3>{role}</h3>
             <ul>
               {can.map((item) => (
@@ -89,7 +65,7 @@ export function DemoAccounts() {
               <CopyValue label={`${role} email`} value={email} />
               <CopyValue label={`${role} password`} value={password} />
             </dl>
-            <Link to="/login" className="lp-button lp-button-blue">
+            <Link to="/login" state={{ demo: role }} className="lp-button lp-button-blue">
               Sign in as {role.toLowerCase()}
             </Link>
           </article>

@@ -77,10 +77,10 @@ function openStore(root: HTMLElement) {
 function playWithGoods(root: HTMLElement) {
   const busy = new Set<Element>()
   const touch = (event: PointerEvent) => {
-    const target = (event.target as Element).closest?.('[data-good], [data-sachets], .lp-cat')
+    const target = (event.target as Element).closest?.('[data-good], [data-sachets], .store-cat')
     if (!target || busy.has(target)) return
     busy.add(target)
-    const cat = target.matches('.lp-cat')
+    const cat = target.matches('.store-cat')
     const reach = target.matches('[data-good]') ? 7 : 12
     animate(cat ? target.querySelector('[data-cat-tail]')! : target, {
       rotate: [{ to: reach }, { to: -reach * 0.7 }, { to: reach * 0.35 }, { to: 0 }],

@@ -48,7 +48,6 @@ import {
 } from './layout/useWorkspaceInspector'
 
 import {
-  Badge,
   Button,
   ConfirmationDialog,
 } from './ui'
@@ -83,7 +82,7 @@ function Navigation({
               section.label
             }
           >
-            <h2 className="mb-2 px-3 text-caption font-medium text-muted-foreground">
+            <h2 className="mb-1 px-3 text-caption text-muted-foreground">
               {
                 section.label
               }
@@ -102,19 +101,7 @@ function Navigation({
                     onClick={
                       onNavigate
                     }
-                    className={({
-                      isActive,
-                    }) =>
-                      [
-                        'flex min-h-11 items-center gap-3 rounded-lg px-3 text-ui transition-colors motion-reduce:transition-none',
-                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        isActive
-                          ? 'bg-accent font-medium text-accent-foreground'
-                          : 'text-secondary-foreground hover:bg-secondary',
-                      ].join(
-                        ' ',
-                      )
-                    }
+                    className="nav-link"
                   >
                     <AppIcon
                       name={
@@ -160,6 +147,7 @@ function ShellLayout({
   ] = useState(false)
 
   const {
+    selectedProduct,
     inspectorOpen,
     setInspectorOpen,
     setSummaryTarget,
@@ -186,56 +174,47 @@ function ShellLayout({
       ],
     )
 
-    useEffect(() => {
-      document
-        .getElementById(
-          'workspace-content',
-        )
-        ?.focus({
-          preventScroll:
-            true,
-        })
-    }, [
-      location.pathname,
-    ])
+  useEffect(() => {
+    document
+      .getElementById(
+        'workspace-content',
+      )
+      ?.focus({
+        preventScroll:
+          true,
+      })
+  }, [
+    location.pathname,
+  ])
+
+  // Opening the side panel makes the page narrower, which can move the
+  // picked product out of view.
+  const selectedId =
+    selectedProduct?.id
+
+  useEffect(() => {
+    if (selectedId === undefined) {
+      return
+    }
+
+    document
+      .querySelector(
+        '#workspace-content [data-selected="true"]',
+      )
+      ?.scrollIntoView?.({
+        block: 'nearest',
+      })
+  }, [selectedId])
 
   if (!user) {
     return null
   }
 
-  const navigation =
-    getVisibleNavigation(
-      user.role,
-    )
-
-  const currentSection =
-    navigation.find(
-      (section) =>
-        section.items.some(
-          (item) =>
-            location.pathname ===
-              item.to ||
-            location.pathname.startsWith(
-              `${item.to}/`,
-            ),
-        ),
-    )
-
-  const currentPage =
-    currentSection?.items.find(
-      (item) =>
-        location.pathname ===
-          item.to ||
-        location.pathname.startsWith(
-          `${item.to}/`,
-        ),
-    )
-
-  const pageLabel =
-    currentPage?.label ??
-    'Workspace'
-
   const isTransaction = ['/sales/new', '/receiving', '/adjustments'].includes(location.pathname)
+
+  const hasPanel =
+    isTransaction ||
+    selectedProduct !== null
 
   const isOwner =
     user.role ===
@@ -287,7 +266,7 @@ function ShellLayout({
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-ui font-medium text-secondary-foreground"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-ui font-semibold text-primary-foreground"
         >
           {initial}
         </span>
@@ -334,19 +313,17 @@ function ShellLayout({
     </div>
   )
 
-  const inspector = (
-    <WorkspaceInspector
-      pathname={
-        location.pathname
-      }
-      pageLabel={
-        pageLabel
-      }
-      role={
-        user.role
-      }
-    />
-  )
+  const inspector =
+    selectedProduct && (
+      <WorkspaceInspector
+        product={
+          selectedProduct
+        }
+        role={
+          user.role
+        }
+      />
+    )
 
   return (
     <div className="application-root">
@@ -362,42 +339,15 @@ function ShellLayout({
           <div className="shell-brand">
             <BrandMark />
 
-            <div className="min-w-0">
-              <p className="text-brand font-semibold tracking-tight">
-                TindaTrack
-              </p>
-
-              <p className="hidden text-caption text-muted-foreground sm:block">
-                Store operations
-              </p>
-            </div>
-          </div>
-
-          <div className="hidden min-w-0 flex-1 items-center gap-2 text-ui md:flex">
-            <span className="text-muted-foreground">
-              {currentSection
-                ?.label ??
-                'Workspace'}
-            </span>
-
-            <span
-              aria-hidden="true"
-              className="text-muted-foreground"
-            >
-              /
-            </span>
-
-            <span className="truncate font-medium">
-              {
-                pageLabel
-              }
-            </span>
+            <p className="sign truncate text-xl">
+              TindaTrack
+            </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-3">
             <Link
               to="/sales/new"
-              className="hidden min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-ui font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:inline-flex"
+              className="button-yellow max-[23rem]:hidden"
             >
               <AppIcon
                 name="sale"
@@ -406,40 +356,8 @@ function ShellLayout({
               New Sale
             </Link>
 
-            {!isTransaction && (
-              <Button
-                variant="ghost"
-                aria-label="Open workspace details"
-                aria-haspopup="dialog"
-                onClick={() => setInspectorOpen(true)}
-                className="size-11 p-0 xl:hidden"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="size-5"
-                >
-                  <rect
-                    x="4"
-                    y="4"
-                    width="16"
-                    height="16"
-                    rx="2"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                  />
-                  <path
-                    d="M14 4v16"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                  />
-                </svg>
-              </Button>
-            )}
-
-            <Button
-              variant="ghost"
+            <button
+              type="button"
               aria-label="Open navigation menu"
               aria-haspopup="dialog"
               onClick={() =>
@@ -447,50 +365,41 @@ function ShellLayout({
                   true,
                 )
               }
-              className="size-11 p-0 md:hidden"
+              className="on-sign flex size-11 cursor-pointer items-center justify-center rounded-md md:hidden"
             >
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
                 fill="none"
-                className="size-5"
+                className="size-6"
               >
                 <path
                   d="M5 7h14M5 12h14M5 17h14"
                   stroke="currentColor"
-                  strokeWidth="1.6"
+                  strokeWidth="2"
                   strokeLinecap="round"
                 />
               </svg>
-            </Button>
-
-            <span
-              aria-hidden="true"
-              className="hidden size-8 items-center justify-center rounded-full bg-accent text-caption font-medium text-accent-foreground md:flex"
-            >
-              {initial}
-            </span>
+            </button>
           </div>
         </header>
 
-        <div className="shell-body">
+        <div
+          className="shell-awning"
+          aria-hidden="true"
+        >
+          <div className="store-awning" />
+        </div>
+
+        <div
+          className="shell-body"
+          data-panel={hasPanel}
+        >
           <aside
             className="shell-navigation"
             aria-label="Store navigation"
           >
-            <div className="border-b border-border px-5 py-4">
-              <p className="text-ui font-medium">
-                Store workspace
-              </p>
-
-              <p className="mt-1 text-caption text-muted-foreground">
-                {isOwner
-                  ? 'Owner access'
-                  : 'Staff access'}
-              </p>
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-5 pb-3">
               <Navigation
                 role={
                   user.role
@@ -502,49 +411,31 @@ function ShellLayout({
           </aside>
 
           <div className="workspace-canvas">
-            <div className="page-preview">
-              <div className="preview-toolbar">
-                <div className="flex min-w-0 items-center gap-2 text-ui text-secondary-foreground">
-                  <span className="text-muted-foreground">
-                    <AppIcon
-                      name={
-                        currentPage
-                          ?.icon ??
-                        'dashboard'
-                      }
-                    />
-                  </span>
-
-                  <span className="truncate font-medium">
-                    {
-                      pageLabel
-                    }
-                  </span>
-                </div>
-
-                <Badge className="shrink-0">
-                  {isOwner
-                    ? 'Owner view'
-                    : 'Staff view'}
-                </Badge>
-              </div>
-
-              <div
-                id="workspace-content"
-                tabIndex={-1}
-                className="min-w-0 outline-none"
-              >
-                {children}
-              </div>
+            <div
+              id="workspace-content"
+              tabIndex={-1}
+              className="min-w-0 outline-none"
+            >
+              {children}
             </div>
           </div>
 
-          <aside
-            className="shell-inspector"
-            aria-label={isTransaction ? 'Transaction summary panel' : 'Workspace details'}
-          >
-            {isTransaction ? <div className="min-h-0 flex-1 bg-surface-tint" ref={setSummaryTarget} /> : inspector}
-          </aside>
+          {hasPanel && (
+            <aside
+              className="shell-inspector"
+              aria-label={
+                isTransaction
+                  ? 'Transaction summary panel'
+                  : 'Product details'
+              }
+            >
+              {isTransaction ? (
+                <div ref={setSummaryTarget} />
+              ) : (
+                inspector
+              )}
+            </aside>
+          )}
         </div>
       </div>
 
@@ -563,7 +454,7 @@ function ShellLayout({
           <div className="flex items-center gap-3 border-b border-border p-4">
             <BrandMark />
 
-            <span className="text-brand font-semibold">
+            <span className="sign text-xl">
               TindaTrack
             </span>
           </div>
@@ -586,7 +477,7 @@ function ShellLayout({
       {!isTransaction && (
         <PanelSheet
           open={inspectorOpen}
-          title="Workspace details"
+          title="Product details"
           side="right"
           collapseAt={1280}
           onClose={closeInspector}

@@ -1,5 +1,6 @@
 import { Button, EmptyState, ErrorState, LoadingState } from '../ui'
 import { Input, Select, FormField } from '../ui/Field'
+import { ProductDrawing } from '../store/ProductDrawing'
 import { Pagination } from '../ui/Pagination'
 import type { useTransactionCatalog } from '../../features/workspace/useTransactionCatalog'
 
@@ -77,11 +78,14 @@ export function ProductBrowser({
                 key={p.id}
                 className={`browser-row ${selected ? 'is-selected' : ''}`}
               >
-                <div className="min-w-0">
-                  <h3 className="break-words font-semibold">{p.name}</h3>
-                  <p className="text-caption text-muted-foreground">
-                    {p.sku} · {p.category || 'Uncategorized'}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <ProductDrawing product={p} />
+                  <div className="min-w-0">
+                    <h3 className="break-words font-semibold">{p.name}</h3>
+                    <p className="text-caption text-muted-foreground">
+                      {p.sku} · {p.category || 'Uncategorized'}
+                    </p>
+                  </div>
                 </div>
                 <div className="text-right text-ui tabular-nums">
                   <p

@@ -46,7 +46,9 @@ export function TransactionWorkspace({
       )}
       {target ? (
         createPortal(
-          <div className="transaction-summary p-5">{summary}</div>,
+          <div className="receipt-shadow">
+            <div className="transaction-summary receipt-paper">{summary}</div>
+          </div>,
           target,
         )
       ) : (

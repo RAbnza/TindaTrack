@@ -24,7 +24,7 @@ export function TransactionSummary({
   return (
     <section aria-label="Transaction summary">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-section font-semibold"><AppIcon name="audit" />{title}</h2>
+        <h2 className="sign text-xl">{title}</h2>
         <button
           type="button"
           className="summary-toggle min-h-11 text-ui font-medium text-primary"

@@ -20,6 +20,7 @@ import {
   ToastProvider,
 } from './components/ui/ToastProvider'
 
+import '@fontsource-variable/archivo/wdth.css'
 import './index.css'
 
 createRoot(

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { AppIcon } from '../../components/AppIcon'
-import { Good, type GoodName } from './Goods'
+import { Good, type GoodName } from '../../components/store/Goods'
 
 const goods: GoodName[] = [
   'candy', 'cola', 'cola', 'pansit', 'gatas', 'suka', 'sardinas', 'kape',
@@ -13,8 +13,8 @@ export function ClosingShutter() {
   return (
     <footer className="lp-closing" data-closing>
       <div className="lp-closing-store" aria-hidden="true">
-        <div className="lp-shelf">
-          <div className="lp-goods">
+        <div className="store-shelf">
+          <div className="store-goods">
             {goods.map((name, index) => (
               <Good key={index} name={name} />
             ))}

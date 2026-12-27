@@ -272,7 +272,6 @@ export function ReceiveStockPage(supplied: TransactionProductsProps) {
   return (
     <PageContainer>
       <PageHeader
-        icon="receiving"
         title="Receive Stock"
         description="Choose a supplier, add received products, and review delivery costs."
       />

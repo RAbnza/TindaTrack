@@ -74,9 +74,11 @@ The app screenshots use made-up sample data. All of them are in [`docs/screensho
 | --- | --- |
 | <img src="docs/screenshots/desktop-landing.png" alt="Landing page showing an illustrated sari-sari store under the headline Know what's on the shelf" width="480"> | <img src="docs/screenshots/desktop-landing-story.png" alt="Landing page story at 10:30 AM, with 15 bottles left after a sale of three" width="480"> |
 
-**Dashboard.** Today's sales, what's running low and the actions used most.
+**Dashboard and Inventory.** Today's sales and what needs restocking, then every product on its own bit of shelf.
 
-<img src="docs/screenshots/desktop-dashboard.png" alt="Owner dashboard with today's sales, low stock and quick actions" width="760">
+| Dashboard | Inventory |
+| --- | --- |
+| <img src="docs/screenshots/desktop-dashboard.png" alt="Owner dashboard with today's sales, low stock and quick actions" width="480"> | <img src="docs/screenshots/desktop-inventory.png" alt="Inventory page with a drawing, price and stock count for each product" width="480"> |
 
 **New Sale and Stock Movements.** Build an order and take payment by cash, GCash or Maya, then see each change in the stock history.
 
@@ -101,7 +103,8 @@ The app screenshots use made-up sample data. All of them are in [`docs/screensho
 - **History (owner):** every stock movement and an audit log, showing who did what and when.
 - **Roles:** staff see what they need for daily work, and the server enforces it.
 - **First-time setup:** a new installation asks for the owner account before anything else.
-- **Landing page:** an animated store that stays still for visitors who prefer reduced motion.
+- **Sari-sari store look:** the landing page, sign-in and app share one painted store. Small drawings show what kind of product each one is, based on its category.
+- **Landing page:** an animated store that stays still for visitors who prefer reduced motion. Its demo buttons fill in the sign-in form for you.
 
 ## How It Works
 
@@ -238,6 +241,7 @@ The app has one setting, and it's optional during development because Vite forwa
 TindaTrack/
 ├── client/             React app
 │   └── src/
+│       ├── components/ shared parts, including the store drawings
 │       ├── features/   code grouped by feature, including the landing page
 │       └── pages/      one file per page
 ├── server/             Express API
@@ -257,7 +261,7 @@ TindaTrack/
 - [x] Products, suppliers and staff accounts with owner and staff roles
 - [x] Daily sales reports, stock history and audit history
 - [x] Deployment to Cloudflare Pages, Render and Neon
-- [x] Animated landing page
+- [x] Animated landing page, with the app and sign-in redesigned to match
 - [ ] The next version: not planned yet
 
 Accounting, an online shop, payroll, several stores in one account and barcode hardware are left out on purpose.
@@ -287,4 +291,4 @@ Rendel Abainza: [github.com/RAbnza](https://github.com/RAbnza)
 
 - [React](https://react.dev), [Express](https://expressjs.com) and [Prisma](https://www.prisma.io), which the app is built on.
 - [anime.js](https://animejs.com), which moves the landing page.
-- [Archivo](https://fonts.google.com/specimen/Archivo) by Omnibus-Type, used for the landing page's lettering.
+- [Archivo](https://fonts.google.com/specimen/Archivo) by Omnibus-Type, used for the sign lettering.

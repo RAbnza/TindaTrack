@@ -1,64 +1,57 @@
 @import "tailwindcss";
+@import "./store.css";
 @import "./workspace.css";
 @import "./design-system.css";
 
+/* Warm paper and wood around the store's blue. Raw paint colours: store.css. */
 :root {
-  --background: #edf1f6;
-  --foreground: #182c42;
+  --background: #faf1de;
+  --foreground: var(--store-ink);
 
   --card: #ffffff;
-  --card-foreground: #182c42;
+  --card-foreground: var(--store-ink);
 
   --popover: #ffffff;
-  --popover-foreground: #182c42;
+  --popover-foreground: var(--store-ink);
 
   --primary: #3157a0;
   --primary-hover: #254580;
   --primary-foreground: #ffffff;
 
-  --secondary: #e8edf5;
-  --secondary-foreground: #40546b;
+  --secondary: #f4e9d2;
+  --secondary-foreground: #54413a;
 
-  --muted: #dfe6ef;
-  --muted-foreground: #53647a;
+  --muted: #eadfc9;
+  --muted-foreground: #6b574c;
 
-  --accent: #dce7fb;
+  --accent: #dfe8f8;
   --accent-foreground: #254580;
 
-  --destructive: #a53043;
+  --destructive: #b3261e;
   --destructive-foreground: #ffffff;
-  --destructive-soft: #fce9ed;
+  --destructive-soft: #fbe6e1;
 
-  --border: #cad5e3;
-  --input: #7c8da6;
+  --border: #e2d4b9;
+  --input: #927e69;
   --ring: #3157a0;
 
-  --success: #256345;
-  --success-soft: #e0f1e8;
+  --success: var(--store-green);
+  --success-soft: #dfefe3;
 
-  --warning: #86520e;
-  --warning-soft: #fff0d7;
+  --warning: #80500b;
+  --warning-soft: #ffecc2;
 
   --info: #235f87;
-  --info-soft: #e0eff9;
+  --info-soft: #e0edf6;
 
-  --disabled-foreground: #63738a;
+  --disabled-foreground: #75624f;
 
-  --surface-tint: #f0f4fb;
-  --navigation: #e6edf8;
-  --radius: 0.75rem;
+  --surface-tint: #fdf7e9;
+  --navigation: #f4e9d2;
   --navigation-width: 14rem;
-  --inspector-width: 17.5rem;
-  --preview-width: 52rem;
-  --shell-header-height: 3.5rem;
-
-  --surface-shadow:
-    0 4px 18px
-    color-mix(
-      in srgb,
-      var(--foreground) 5%,
-      transparent
-    );
+  --inspector-width: 20rem;
+  --content-width: 82rem;
+  --shell-header-height: 4rem;
 }
 
 @theme inline {
@@ -166,23 +159,8 @@
   --text-caption: 0.75rem;
   --text-caption--line-height: 1.5;
 
-  --text-brand: 1rem;
-  --text-brand--line-height: 1.4;
-
-  --text-page: 1.375rem;
-  --text-page--line-height: 1.35;
-
   --text-section: 1rem;
   --text-section--line-height: 1.5;
-
-  --text-metric: 1.5rem;
-  --text-metric--line-height: 1.25;
-
-  --text-metric-primary:
-    1.875rem;
-
-  --text-metric-primary--line-height:
-    1.25;
 
   --text-lg: 1.0625rem;
   --text-lg--line-height: 1.4;
@@ -255,401 +233,132 @@
 @layer components {
   .application-root {
     min-height: 100dvh;
-    background:
-      var(--background);
+    background: var(--background);
   }
 
   .app-shell {
     display: grid;
-
-    grid-template-rows:
-      var(--shell-header-height)
-      minmax(0, 1fr);
-
+    grid-template-rows: var(--shell-header-height) auto minmax(0, 1fr);
     height: 100dvh;
     overflow: hidden;
-
-    background:
-      var(--card);
-
-    color:
-      var(--foreground);
+    color: var(--foreground);
   }
 
+  /* The painted signboard, with its awning hanging below. */
   .shell-header {
     display: flex;
-
     align-items: center;
-    justify-content:
-      space-between;
-
-    gap: 1rem;
+    justify-content: space-between;
+    gap: 0.75rem;
     min-width: 0;
-
-    padding:
-      0 0.75rem;
-
-    border-bottom:
-      1px solid
-      var(--border);
-
-    background:
-      var(--card);
+    padding-inline: 1rem;
+    background: var(--primary);
+    color: #fff;
   }
 
   .shell-brand {
     display: flex;
     align-items: center;
-
     gap: 0.625rem;
     min-width: 0;
   }
 
   .shell-body {
     display: grid;
-
-    grid-template-columns:
-      minmax(0, 1fr);
-
+    grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
 
-  .shell-navigation,
-  .shell-inspector {
+  .shell-navigation {
     display: none;
     min-height: 0;
-
-    background:
-      var(--card);
+    background: var(--navigation);
   }
-
-  .shell-navigation { background: var(--navigation); }
-  .shell-inspector { background: var(--surface-tint); }
 
   .workspace-canvas {
     min-width: 0;
-
     overflow-y: auto;
-    overscroll-behavior-y:
-      contain;
-
-    background:
-      var(--background);
+    overscroll-behavior-y: contain;
   }
 
-  .page-preview {
-    width: 100%;
-    max-width:
-      var(--preview-width);
-
-    min-height: 100%;
-
-    margin:
-      0 auto;
-
-    background:
-      var(--card);
-  }
-
-  .preview-toolbar {
-    display: flex;
-
-    align-items: center;
-    justify-content:
-      space-between;
-
-    gap: 0.75rem;
-
-    min-height: 3rem;
-
-    padding:
-      0.5rem 1rem;
-
-    border-bottom:
-      1px solid
-      var(--border);
-
-    background:
-      var(--secondary);
+  .shell-inspector {
+    display: none;
+    min-height: 0;
   }
 
   .page-container {
-    --page-padding: 1rem;
-
     width: 100%;
-
-    padding:
-      1.25rem
-      var(--page-padding);
+    max-width: var(--content-width);
+    margin-inline: auto;
+    padding: 1.25rem 1rem 2rem;
   }
 
   .page-content {
-    container:
-      page / inline-size;
-
+    container: page / inline-size;
     width: 100%;
     min-width: 0;
   }
 
-  .inspector-fields {
+  .inventory-product-grid,
+  .record-grid {
     display: grid;
-    gap: 0.625rem;
-  }
-
-  .inspector-fields > div {
-    display: grid;
-
-    grid-template-columns:
-      minmax(0, 0.9fr)
-      minmax(0, 1.2fr);
-
-    align-items: center;
-
-    gap: 0.75rem;
-  }
-
-  .inspector-fields dt {
-    font-size:
-      var(--text-ui);
-
-    line-height: 1.45;
-
-    color:
-      var(
-        --secondary-foreground
-      );
-  }
-
-  .inspector-fields dd {
-    min-width: 0;
-    min-height: 2.25rem;
-
-    border:
-      1px solid
-      var(--border);
-
-    border-radius:
-      0.375rem;
-
-    background:
-      var(--secondary);
-
-    padding:
-      0.5rem 0.625rem;
-
-    font-size:
-      0.875rem;
-
-    color:
-      var(--foreground);
-  }
-
-  .inventory-controls {
-    margin-inline:
-      calc(
-        -1 *
-        var(--page-padding)
-      );
-
-    padding-inline:
-      var(--page-padding);
-  }
-
-  .inventory-product-grid {
-    display: grid;
-
-    grid-template-columns:
-      minmax(0, 1fr);
-
-    align-items: start;
-
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
-  }
-
-  .dashboard-metrics-primary,
-  .dashboard-metrics-secondary,
-  .dashboard-sections {
-    display: grid;
-    gap: 1rem;
-  }
-
-  .dashboard-metrics-secondary {
-    grid-template-columns:
-      repeat(
-        2,
-        minmax(0, 1fr)
-      );
-  }
-
-  .dashboard-sections {
-    align-items: start;
-    gap: 1.5rem;
   }
 
   @media (min-width: 768px) {
     .shell-header {
-      padding:
-        0 1rem;
-    }
-
-    .shell-brand {
-      flex:
-        0 0
-        calc(
-          var(--navigation-width) -
-          1rem
-        );
+      padding-inline: 1.25rem;
     }
 
     .shell-body {
-      grid-template-columns:
-        var(--navigation-width)
-        minmax(0, 1fr);
+      grid-template-columns: var(--navigation-width) minmax(0, 1fr);
     }
 
     .shell-navigation {
       display: flex;
-
-      flex-direction:
-        column;
-
-      border-right:
-        1px solid
-        var(--border);
-    }
-
-    .workspace-canvas {
-      padding: 1rem;
-    }
-
-    .page-preview {
-      min-height:
-        calc(
-          100% -
-          0.5rem
-        );
-
-      overflow: clip;
-
-      border:
-        1px solid
-        var(--border);
-
-      border-radius:
-        0.625rem;
-
-      box-shadow:
-        var(
-          --surface-shadow
-        );
-    }
-
-    .preview-toolbar {
-      padding-inline:
-        1.25rem;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
     }
 
     .page-container {
-      --page-padding:
-        1.5rem;
-
-      padding-block:
-        1.5rem;
+      padding: 1.75rem 2rem 3rem;
     }
   }
 
-  @media (min-width: 1024px) {
-    .application-root {
-      padding:
-        0.75rem;
-    }
-
-    .app-shell {
-      height:
-        calc(
-          100dvh -
-          1.5rem
-        );
-
-      border:
-        1px solid
-        var(--border);
-
-      border-radius:
-        0.75rem;
-    }
-
-    .workspace-canvas {
-      padding:
-        1.5rem;
-    }
-  }
-
+  /* The third column is there only while it has something to show. */
   @media (min-width: 1280px) {
-    .shell-body {
+    .shell-body[data-panel='true'] {
       grid-template-columns:
-        var(--navigation-width)
-        minmax(0, 1fr)
+        var(--navigation-width) minmax(0, 1fr)
         var(--inspector-width);
     }
 
-    .shell-inspector {
-      display: flex;
-
-      flex-direction:
-        column;
-
+    .shell-body[data-panel='true'] .shell-inspector {
+      display: block;
       overflow-y: auto;
-
-      border-left:
-        1px solid
-        var(--border);
+      border-left: 1px solid var(--border);
+      background: var(--navigation);
     }
   }
 
-  @container page (min-width: 24rem) {
-    .dashboard-metrics-primary {
-      grid-template-columns:
-        minmax(0, 2fr)
-        minmax(0, 1fr);
+  @container page (min-width: 34rem) {
+    .inventory-product-grid,
+    .record-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @container page (min-width: 30rem) {
-    .dashboard-metrics-secondary[data-role="STAFF"] {
-      grid-template-columns:
-        repeat(
-          3,
-          minmax(0, 1fr)
-        );
+  @container page (min-width: 56rem) {
+    .inventory-product-grid,
+    .record-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  @container page (min-width: 38rem) {
-    .dashboard-metrics-secondary[data-role="OWNER"] {
-      grid-template-columns:
-        repeat(
-          4,
-          minmax(0, 1fr)
-        );
-    }
-  }
-
-  @container page (min-width: 36rem) {
+  @container page (min-width: 74rem) {
     .inventory-product-grid {
-      grid-template-columns:
-        repeat(
-          2,
-          minmax(0, 1fr)
-        );
-    }
-  }
-
-  @container page (min-width: 42rem) {
-    .dashboard-sections {
-      grid-template-columns:
-        minmax(0, 2fr)
-        minmax(0, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 }
@@ -662,19 +371,20 @@
  * dialog. No PDF dependency is needed.
  */
 @media print {
-  .application-root, .app-shell, .shell-body, .workspace-canvas, .page-preview,
+  .application-root, .app-shell, .shell-body, .workspace-canvas,
   #workspace-content, .page-container, .page-content {
     display: block !important;
     position: static !important;
     height: auto !important;
     min-height: 0 !important;
+    max-width: none !important;
     max-height: none !important;
     overflow: visible !important;
     padding: 0 !important;
     border: 0 !important;
     box-shadow: none !important;
   }
-  .shell-header, .shell-navigation, .shell-inspector, .preview-toolbar { display: none !important; }
+  .shell-header, .shell-awning, .shell-navigation, .shell-inspector { display: none !important; }
 
   @page {
     margin: 14mm;

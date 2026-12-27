@@ -1,0 +1,124 @@
+/*
+ * The sari-sari store: the palette and the painted parts shared by the landing
+ * page, sign-in and the app. index.css builds the app's semantic colours on it.
+ */
+:root {
+  --store-red: #c8322b;
+  --store-yellow: #f7b82d;
+  --store-green: #1f6b4a;
+  --store-cream: #fff6e3;
+  --store-ink: #2a1a14;
+  --store-night: #12213f;
+  --store-wood: #a8713d;
+  --font-sign: 'Archivo Variable', var(--font-sans);
+}
+
+@layer components {
+  /* Painted lettering, for titles and the numbers that matter. */
+  .sign,
+  .store-label {
+    font-family: var(--font-sign);
+    font-weight: 800;
+    font-stretch: 112%;
+  }
+  .sign {
+    letter-spacing: -0.02em;
+  }
+
+  /* Red and cream stripes with a scalloped edge. Set --stripe to size it. */
+  .store-awning {
+    --stripe: 1.5rem;
+    --stripe-light: var(--store-cream);
+    height: calc(var(--stripe) * 0.95);
+    background: repeating-linear-gradient(
+      90deg,
+      var(--store-red) 0 var(--stripe),
+      var(--stripe-light) var(--stripe) calc(var(--stripe) * 2)
+    );
+    /* Square on top, a half circle under each stripe. */
+    mask:
+      linear-gradient(#000 0 0) 0 0 / 100% 48% no-repeat,
+      radial-gradient(
+          circle at 50% 0,
+          #000 calc(var(--stripe) / 2 - 0.5px),
+          transparent calc(var(--stripe) / 2)
+        )
+        0 88% / var(--stripe) calc(var(--stripe) / 2) repeat-x;
+    pointer-events: none;
+  }
+
+  .store-shelf {
+    border-bottom: clamp(0.5rem, 1.2svh, 0.75rem) solid var(--store-wood);
+  }
+  .store-goods {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: clamp(0.75rem, 1.6vw, 1.75rem);
+    height: var(--good);
+    padding-inline: clamp(0.875rem, 3vw, 3rem);
+    /* Goods that don't fit wrap onto a second row, which is cut off here. */
+    clip-path: inset(-100vh 0 0);
+  }
+  .store-good {
+    height: var(--good);
+    overflow: visible;
+    transform-origin: 50% 100%;
+  }
+  /* Narrow enough to stay on the packaging. */
+  .store-good .store-label,
+  .store-sachets .store-label {
+    font-stretch: 78%;
+  }
+  .store-good[data-plain] :is(.store-label, .store-detail) {
+    display: none;
+  }
+  .store-good:not([data-plain]) .store-plain-band {
+    display: none;
+  }
+  .store-cat {
+    overflow: visible;
+  }
+
+  /* An ID tag, hung by a strap that goes through its slot. */
+  .store-tag {
+    position: relative;
+    border-top: 1rem solid var(--tag-top, var(--primary));
+    border-radius: 0.75rem;
+    background: var(--store-cream);
+    color: var(--store-ink);
+  }
+  .store-tag::before {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(100% - 1.0625rem);
+    left: calc(50% - 0.5rem);
+    width: 1rem;
+    height: var(--strap, 6.375rem);
+    background: var(--store-red);
+    content: '';
+  }
+  .store-tag::after {
+    position: absolute;
+    top: 0.75rem;
+    left: calc(50% - 1.75rem);
+    width: 3.5rem;
+    height: 0.625rem;
+    border-radius: 1rem;
+    background: var(--store-green);
+    content: '';
+  }
+
+  /* A product's drawing beside its name, all on one baseline. */
+  .product-drawing {
+    --good: 3.25rem;
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    width: 3rem;
+  }
+  .product-drawing .store-good {
+    max-width: 100%;
+  }
+}

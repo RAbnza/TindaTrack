@@ -161,7 +161,6 @@ export function DailySalesPage() {
     <PageContainer>
       <div className="no-print">
         <PageHeader
-          icon="reports"
           title="Daily Sales"
           description="Review the selected Manila business day, with totals across every transaction."
           actions={
@@ -211,21 +210,21 @@ export function DailySalesPage() {
         ) : (
           report && (
             <>
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <Card surface="accent" className="p-4">
-                  <p className="text-ui text-accent-foreground">Total sales</p>
-                  <p className="mt-2 text-metric font-semibold tabular-nums text-primary">
+              <div className="sales-board sales-sign mt-5">
+                <Card surface="bare">
+                  <p>Total sales</p>
+                  <p className="metric-value sign">
                     {pesoFormatter.format(Number(report.totalSalesAmount))}
                   </p>
                 </Card>
-                <Card surface="tint" className="p-4">
-                  <p className="text-ui text-secondary-foreground">Transactions</p>
-                  <p className="mt-2 text-metric font-semibold tabular-nums">
+                <Card surface="bare">
+                  <p>Transactions</p>
+                  <p className="metric-value sign">
                     {report.saleCount}
                   </p>
                 </Card>
               </div>
-              <h2 className="mt-5 text-section font-semibold">
+              <h2 className="sign mt-7 text-xl">
                 {formatReportDate(report.date)}
               </h2>
               <Card className="mt-3 overflow-hidden">
@@ -267,7 +266,7 @@ export function DailySalesPage() {
                               {sale.items.map((item) => (
                                 <li
                                   key={item.productId}
-                                  className="rounded-lg bg-surface-tint p-3"
+                                  className="rounded-[var(--radius-control)] bg-surface-tint p-3"
                                 >
                                   <p className="font-medium">{item.productName}</p>
                                   <p>

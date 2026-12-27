@@ -140,7 +140,7 @@ it.each(['OWNER', 'STAFF'] as const)(
       }),
     )
     const details = await screen.findByRole('dialog', {
-      name: 'Workspace details',
+      name: 'Product details',
     })
     expect(
       within(details).getByRole('heading', { name: 'Milk' }),
@@ -186,12 +186,33 @@ it('preserves inventory name/SKU search, the stock filter, and product detail se
     }),
   )
   const details = await screen.findByRole('dialog', {
-    name: 'Workspace details',
+    name: 'Product details',
   })
   expect(
     within(details).getByRole('heading', { name: 'Milk' }),
   ).toBeInTheDocument()
   expect(within(details).getByText('MILK-01')).toBeInTheDocument()
+
+  fireEvent.click(within(details).getByRole('button', { name: 'Close details' }))
+  expect(
+    screen.queryByRole('dialog', { name: 'Product details' }),
+  ).not.toBeInTheDocument()
+  expect(screen.queryByText('MILK-01', { selector: 'dd' })).not.toBeInTheDocument()
+})
+
+it('offers stock corrections from the product details to owners only', () => {
+  for (const [role, count] of [['OWNER', 1], ['STAFF', 0]] as const) {
+    const { unmount } = renderWorkspace(
+      <InventoryPage products={products} isLoading={false} error={null} reload={async () => {}} />,
+      role,
+      '/inventory',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'View stock details for Milk' }))
+    const details = within(screen.getByRole('dialog', { name: 'Product details' }))
+    expect(details.getByRole('link', { name: 'Receive Stock' })).toBeInTheDocument()
+    expect(details.queryAllByRole('link', { name: 'Adjust Stock' })).toHaveLength(count)
+    unmount()
+  }
 })
 
 it('preserves setup password matching, the owner payload, and the sign-in destination', async () => {

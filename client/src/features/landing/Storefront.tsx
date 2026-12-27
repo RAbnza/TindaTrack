@@ -6,7 +6,7 @@ import {
   SachetStrip,
   type GoodName,
   type SachetName,
-} from './Goods'
+} from '../../components/store/Goods'
 
 const topShelf: GoodName[] = [
   'gatas', 'sardinas', 'candy', 'suka', 'pansit', 'kape', 'cola', 'sabon',
@@ -63,7 +63,7 @@ export function Storefront() {
       </div>
 
       <div className="lp-store" aria-hidden="true">
-        <div className="lp-awning" />
+        <div className="store-awning" />
         <div className="lp-opening">
           <div className="lp-strips">
             {strips.map(([name, count], index) => (
@@ -75,8 +75,8 @@ export function Storefront() {
             <span className="lp-open-face" data-face="closed">Sarado</span>
           </div>
           {[topShelf, bottomShelf].map((goods, row) => (
-            <div className="lp-shelf" key={row}>
-              <div className="lp-goods">
+            <div className="store-shelf" key={row}>
+              <div className="store-goods">
                 {goods.map((name, index) => (
                   <Good key={index} name={name} />
                 ))}

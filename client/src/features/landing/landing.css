@@ -1,22 +1,21 @@
 /*
  * The landing page: a sari-sari store that opens at the top, works through a
- * day and closes at the bottom. These colours belong to this page only; blue is
- * the app's own --primary. Without motion, everything here is the finished
- * picture: store open, closing count on the shelf, shutter down at the end.
+ * day and closes at the bottom. The palette, awning, shelves and goods come
+ * from store.css. Without motion, everything here is the finished picture:
+ * store open, closing count on the shelf, shutter down at the end.
  */
 .lp {
   --lp-blue: var(--primary);
-  --lp-red: #c8322b;
-  --lp-yellow: #f7b82d;
-  --lp-green: #1f6b4a;
-  --lp-cream: #fff6e3;
-  --lp-ink: #2a1a14;
-  --lp-night: #12213f;
-  --lp-wood: #a8713d;
+  --lp-red: var(--store-red);
+  --lp-yellow: var(--store-yellow);
+  --lp-green: var(--store-green);
+  --lp-cream: var(--store-cream);
+  --lp-ink: var(--store-ink);
+  --lp-night: var(--store-night);
+  --lp-wood: var(--store-wood);
   --lp-gutter: clamp(1.25rem, 4.5vw, 4.5rem);
-  --lp-display: 'Archivo Variable', var(--font-sans);
   /* Height of everything that stands on a shelf. */
-  --lp-good: clamp(4.25rem, 11svh, 8.5rem);
+  --good: clamp(4.25rem, 11svh, 8.5rem);
 
   background: var(--lp-cream);
   color: var(--lp-ink);
@@ -27,10 +26,9 @@
 .lp h1,
 .lp h2,
 .lp h3,
-.lp-label,
 .lp-brand,
 .lp-salamat {
-  font-family: var(--lp-display);
+  font-family: var(--font-sign);
   font-weight: 800;
   font-stretch: 118%;
 }
@@ -44,13 +42,6 @@
 .lp h2 {
   font-size: clamp(2.125rem, 4.4vw, 3.75rem);
 }
-/* Narrow enough to stay on the packaging. */
-.lp-good .lp-label,
-.lp-sachets .lp-label,
-.lp-bottle .lp-label {
-  font-stretch: 78%;
-}
-
 .lp a:focus-visible,
 .lp button:focus-visible {
   outline: 3px solid var(--lp-focus, var(--lp-ink));
@@ -120,10 +111,6 @@
   gap: 0.625rem;
   min-height: 2.75rem;
 }
-.lp-brand > div {
-  background: #fff;
-  color: var(--lp-blue);
-}
 .lp-bar-link {
   font-weight: 600;
   text-decoration: underline;
@@ -166,7 +153,7 @@
     font-size: 1.1875rem;
   }
   .lp {
-    --lp-good: clamp(4.25rem, 13svh, 8.5rem);
+    --good: clamp(4.25rem, 13svh, 8.5rem);
   }
 }
 
@@ -176,25 +163,14 @@
   flex: 1;
   flex-direction: column;
 }
-.lp-awning {
+/* Hangs over the opening, in front of the goods. */
+.lp-store > .store-awning {
   --stripe: clamp(2.25rem, 5vw, 4.5rem);
   position: absolute;
   z-index: 3;
   top: 0;
   right: 0;
   left: 0;
-  height: calc(var(--stripe) * 0.95);
-  background: repeating-linear-gradient(
-      90deg,
-      var(--lp-red) 0 var(--stripe),
-      var(--lp-cream) var(--stripe) calc(var(--stripe) * 2)
-    )
-    calc(50% - var(--stripe) / 2) 0;
-  /* Square on top, a half circle under each stripe. */
-  mask:
-    linear-gradient(#000 0 0) 0 0 / 100% 48% no-repeat,
-    radial-gradient(circle at 50% 0, #000 calc(var(--stripe) / 2 - 0.5px), transparent calc(var(--stripe) / 2))
-      0 88% / var(--stripe) calc(var(--stripe) / 2) repeat-x;
 }
 .lp-opening {
   position: relative;
@@ -204,7 +180,7 @@
   flex-direction: column;
   justify-content: flex-end;
   gap: clamp(0.75rem, 2.5svh, 2rem);
-  min-height: calc(var(--lp-good) * 3.5);
+  min-height: calc(var(--good) * 3.5);
   background: var(--lp-night);
 }
 .lp-strips {
@@ -217,22 +193,22 @@
   justify-content: space-between;
   padding-inline: calc(var(--lp-gutter) * 0.7);
 }
-.lp-sachets {
+.lp .store-sachets {
   width: clamp(1.75rem, 3.2vw, 2.75rem);
   transform-origin: 50% 0;
 }
 /* A gap in the middle of the strips, for the sign. */
-.lp-sachets:nth-child(5) {
+.lp .store-sachets:nth-child(5) {
   margin-right: clamp(4rem, 10vw, 11rem);
 }
 @media (max-width: 899px) {
-  .lp-sachets:nth-child(n + 7) {
+  .lp .store-sachets:nth-child(n + 7) {
     display: none;
   }
-  .lp-sachets:nth-child(3) {
+  .lp .store-sachets:nth-child(3) {
     margin-right: 6rem;
   }
-  .lp-sachets:nth-child(5) {
+  .lp .store-sachets:nth-child(5) {
     margin-right: 0;
   }
 }
@@ -244,7 +220,7 @@
   display: grid;
   width: 6.5rem;
   margin-left: -3.25rem;
-  font: 800 1.25rem/1 var(--lp-display);
+  font: 800 1.25rem/1 var(--font-sign);
   text-align: center;
 }
 .lp-open-sign::before {
@@ -268,24 +244,6 @@
   background: var(--lp-red);
   color: #fff;
   transform: scaleX(0);
-}
-.lp-shelf {
-  border-bottom: clamp(0.5rem, 1.2svh, 0.75rem) solid var(--lp-wood);
-}
-.lp-goods {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: clamp(0.75rem, 1.6vw, 1.75rem);
-  height: var(--lp-good);
-  padding-inline: calc(var(--lp-gutter) * 0.7);
-  /* Goods that don't fit wrap onto a second row, which is cut off here. */
-  clip-path: inset(-100vh 0 0);
-}
-.lp-good {
-  height: var(--lp-good);
-  overflow: visible;
-  transform-origin: 50% 100%;
 }
 .lp-shutter,
 .lp-closing-shutter {
@@ -311,7 +269,7 @@
   border-top: clamp(0.625rem, 1.5svh, 1rem) solid var(--lp-wood);
   background: var(--lp-green);
 }
-.lp-cat {
+.lp .store-cat {
   position: absolute;
   z-index: 3;
   bottom: calc(100% + clamp(0.625rem, 1.5svh, 1rem) - 2px);
@@ -404,7 +362,7 @@
 .lp-step .lp-time {
   margin: 0;
   color: var(--lp-red);
-  font: 800 clamp(3.5rem, 7vw, 6rem) / 0.95 var(--lp-display);
+  font: 800 clamp(3.5rem, 7vw, 6rem) / 0.95 var(--font-sign);
   font-stretch: 62%;
   letter-spacing: -0.01em;
 }
@@ -424,7 +382,7 @@
 }
 .lp-step-count strong {
   color: var(--lp-red);
-  font: 800 1.75rem/1 var(--lp-display);
+  font: 800 1.75rem/1 var(--font-sign);
 }
 
 @media (min-width: 900px) {
@@ -502,41 +460,15 @@
 }
 .lp-id {
   --lp-focus: var(--lp-ink);
-  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: 27rem;
   padding: 3rem 1.5rem 1.5rem;
-  border-top: 1rem solid var(--lp-blue);
-  border-radius: 0.75rem;
-  background: var(--lp-cream);
-  color: var(--lp-ink);
   transform-origin: 50% -4rem;
 }
 .lp-id[data-role='Staff'] {
-  border-top-color: var(--lp-yellow);
-}
-/* The strap, and the slot it goes through. */
-.lp-id::before {
-  position: absolute;
-  z-index: 1;
-  bottom: calc(100% - 1.0625rem);
-  left: calc(50% - 0.5rem);
-  width: 1rem;
-  height: 6.375rem;
-  background: var(--lp-red);
-  content: '';
-}
-.lp-id::after {
-  position: absolute;
-  top: 0.75rem;
-  left: calc(50% - 1.75rem);
-  width: 3.5rem;
-  height: 0.625rem;
-  border-radius: 1rem;
-  background: var(--lp-green);
-  content: '';
+  --tag-top: var(--lp-yellow);
 }
 .lp-id h3 {
   font-size: clamp(2.25rem, 4vw, 3rem);

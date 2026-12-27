@@ -44,13 +44,13 @@ export function PanelSheet({ open, title, side, collapseAt, onClose, children }:
       onCancel={(event) => { event.preventDefault(); onClose() }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
       className={[
-        'panel-sheet m-0 h-dvh max-h-dvh w-[min(22rem,calc(100%-2rem))] max-w-none border-border bg-card p-0 text-foreground backdrop:bg-foreground/30',
+        'panel-sheet m-0 h-dvh max-h-dvh w-[min(22rem,calc(100%-2rem))] max-w-none border-border bg-card p-0 text-foreground backdrop:bg-foreground/50',
         side === 'left' ? 'mr-auto border-r' : 'ml-auto border-l',
       ].join(' ')}
     >
       <div className="flex h-full flex-col">
         <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
-          <h2 id={titleId} className="text-section font-semibold">{title}</h2>
+          <h2 id={titleId} className="sign text-lg">{title}</h2>
           <Button variant="ghost" aria-label={'Close ' + title.toLowerCase()} onClick={onClose} className="size-11 p-0">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5">
               <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />

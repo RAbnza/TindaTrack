@@ -1,13 +1,8 @@
-/* Presentation tokens and effects shared by the workspace and public screens. */
+/* Flat, painted surfaces for the app, sign-in and setup. */
 :root {
-  --radius-control: 0.5rem;
-  --radius-card: 0.75rem;
-  --radius-floating: 1rem;
-  --shadow-subtle: 0 1px 2px #182c4206, 0 3px 10px #182c4205;
-  --shadow-elevated: 0 2px 5px #182c4208, 0 10px 24px #182c420c;
-  --shadow-floating:
-    0 2px 4px #182c4206, 0 14px 40px #182c4212, 0 32px 64px #182c4208;
-  --shadow-overlay: 0 8px 24px #182c421a, 0 28px 72px #182c4226;
+  --radius-control: 0.375rem;
+  --radius-card: 0.5rem;
+  --shadow-overlay: 0 1rem 3rem rgb(42 26 20 / 0.28);
   --motion-fast: 140ms;
   --motion-normal: 220ms;
   --motion-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -17,48 +12,9 @@
   .app-icon {
     flex-shrink: 0;
   }
-  .icon-tile {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 1px solid color-mix(in srgb, var(--primary) 12%, transparent);
-    border-radius: var(--radius-card);
-    background: var(--accent);
-    color: var(--primary);
-    box-shadow: inset 0 1px 0 #ffffff80;
-  }
-  .icon-tile[data-tone='neutral'] {
-    background: var(--secondary);
-    color: var(--secondary-foreground);
-    border-color: var(--border);
-  }
-  .icon-tile[data-tone='success'] {
-    background: var(--success-soft);
-    color: var(--success);
-    border-color: color-mix(in srgb, var(--success) 15%, transparent);
-  }
-  .icon-tile[data-tone='warning'] {
-    background: var(--warning-soft);
-    color: var(--warning);
-    border-color: color-mix(in srgb, var(--warning) 15%, transparent);
-  }
-  .icon-tile[data-tone='danger'] {
-    background: var(--destructive-soft);
-    color: var(--destructive);
-    border-color: color-mix(in srgb, var(--destructive) 15%, transparent);
-  }
-  .icon-tile[data-tone='info'] {
-    background: var(--info-soft);
-    color: var(--info);
-    border-color: color-mix(in srgb, var(--info) 15%, transparent);
-  }
-  .icon-tile .app-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
+
+  /* ---- Controls --------------------------------------------------------- */
+
   .ui-button {
     display: inline-flex;
     cursor: pointer;
@@ -67,44 +23,88 @@
       background-color var(--motion-fast),
       border-color var(--motion-fast),
       color var(--motion-fast),
-      box-shadow var(--motion-fast),
-      transform var(--motion-fast) var(--motion-ease);
-  }
-  .ui-button-primary,
-  .ui-button-danger {
-    background-image: linear-gradient(#ffffff0d, #ffffff00);
-    box-shadow:
-      inset 0 1px 0 #ffffff26,
-      0 1px 2px #182c421a,
-      0 3px 6px #3157a014;
-  }
-  .ui-button-secondary {
-    box-shadow:
-      var(--shadow-subtle),
-      inset 0 1px 0 #ffffff80;
+      translate var(--motion-fast);
   }
   .ui-button:active:not(:disabled) {
-    transform: translateY(1px);
-    box-shadow: inset 0 1px 3px #182c4212;
+    translate: 0 1px;
   }
   .ui-button:disabled {
     cursor: default;
-    box-shadow: none;
   }
-  .ui-button[aria-pressed='true'] {
-    box-shadow:
-      inset 0 0 0 1px var(--primary),
-      var(--shadow-subtle);
+  .ui-button-secondary[aria-pressed='true'] {
+    border-color: var(--primary);
+    background: var(--accent);
+    color: var(--accent-foreground);
   }
-  .ui-button[aria-pressed='true'].ui-button-primary {
-    background-color: var(--primary);
-    color: var(--primary-foreground);
+  .ui-button-ghost[aria-pressed='false'] {
+    color: var(--secondary-foreground);
   }
-  .ui-card {
-    box-shadow: var(--shadow-subtle);
+  .button-yellow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-control);
+    background: var(--store-yellow);
+    color: var(--store-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color var(--motion-fast);
   }
+  .on-sign {
+    color: #fff;
+  }
+  .button-yellow:focus-visible,
+  .on-sign:focus-visible {
+    outline: 2px solid var(--store-yellow);
+    outline-offset: 3px;
+  }
+
+  .input-frame {
+    position: relative;
+    min-width: 0;
+  }
+  .input-frame > .app-icon {
+    position: absolute;
+    z-index: 1;
+    left: 0.875rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+  .input-frame .field-with-icon {
+    padding-left: 2.625rem;
+  }
+  .field-control,
+  .page-content input:not([type='checkbox'], [type='radio']),
+  .page-content select,
+  .page-content textarea {
+    transition: border-color var(--motion-fast);
+  }
+  .page-content input[type='checkbox'],
+  .page-content input[type='radio'] {
+    accent-color: var(--primary);
+  }
+  .page-content input:focus-visible,
+  .page-content select:focus-visible,
+  .page-content textarea:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .quantity-control {
+    padding: 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface-tint);
+  }
+
+  /* ---- Surfaces --------------------------------------------------------- */
+
   .ui-badge {
-    box-shadow: inset 0 0 0 1px #182c420a;
     white-space: nowrap;
   }
   .ui-dialog,
@@ -125,394 +125,389 @@
     animation: fade-enter var(--motion-fast) both;
   }
   .ui-toast {
-    box-shadow: var(--shadow-elevated);
+    box-shadow: var(--shadow-overlay);
     animation: surface-enter var(--motion-normal) var(--motion-ease) both;
   }
-  .page-heading {
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--border);
+  .page-heading h1 {
+    font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+    line-height: 1.05;
   }
-  .page-heading-icon {
-    width: 2.75rem;
-    height: 2.75rem;
+
+  /* The cat, asleep on a shelf with nothing on it. */
+  .empty-shelf {
+    display: flex;
+    justify-content: center;
+    width: 13rem;
+    margin: 0 auto 1.25rem;
+    border-bottom: 0.5rem solid var(--store-wood);
   }
-  .input-frame {
+  .empty-shelf .store-cat {
+    width: 6rem;
+  }
+
+  /* ---- App frame -------------------------------------------------------- */
+
+  .shell-awning {
     position: relative;
-    min-width: 0;
+    z-index: 5;
+    filter: drop-shadow(0 2px 0 rgb(42 26 20 / 0.16));
   }
-  .input-frame > .app-icon {
-    position: absolute;
-    z-index: 1;
-    left: 0.875rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--muted-foreground);
-    pointer-events: none;
+  .shell-awning .store-awning {
+    --stripe: 1.25rem;
+    --stripe-light: #fff;
   }
-  .input-frame .field-with-icon {
-    padding-left: 2.625rem;
-  }
-  .field-control {
-    box-shadow: inset 0 1px 2px #182c4205;
-    transition:
-      border-color var(--motion-fast),
-      box-shadow var(--motion-fast),
-      background-color var(--motion-fast);
-  }
-  .page-content input:not([type='checkbox']):not([type='radio']),
-  .page-content select,
-  .page-content textarea {
-    transition:
-      border-color var(--motion-fast),
-      box-shadow var(--motion-fast),
-      background-color var(--motion-fast);
-  }
-  .page-content input[type='checkbox'],
-  .page-content input[type='radio'] {
-    accent-color: var(--primary);
-  }
-  .page-content input:focus-visible,
-  .page-content select:focus-visible,
-  .page-content textarea:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
-  .quantity-control {
-    padding: 0.25rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    background: var(--surface-tint);
-  }
-  .quantity-control .ui-button {
-    box-shadow: none;
-  }
-  .quantity-control input {
-    background: var(--card);
-  }
-  .data-table tbody td {
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-control);
+    color: var(--secondary-foreground);
+    font-size: 0.875rem;
     transition: background-color var(--motion-fast);
   }
-  .data-table tbody tr:focus-within {
-    background: var(--surface-tint);
+  .nav-link[aria-current='page'] {
+    background: var(--store-yellow);
+    color: var(--store-ink);
+    font-weight: 600;
   }
-  .data-table tbody tr:last-child td {
-    border-bottom: 0;
+  .nav-link:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
   }
-  .pagination-bar {
-    row-gap: 1rem;
+  .detail-list > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.625rem;
+    border-top: 1px dashed var(--border);
   }
-  .pagination-bar > div {
-    flex-wrap: wrap;
+  .detail-list dt {
+    color: var(--muted-foreground);
   }
-  .pagination-bar .ui-button[aria-current='page'] {
-    box-shadow: 0 2px 5px #3157a025;
+  .detail-list dd {
+    min-width: 0;
+    text-align: right;
+    font-weight: 500;
+    overflow-wrap: anywhere;
   }
-  .workspace-switcher .ui-button {
-    border-radius: var(--radius-control);
-  }
-  .workspace-switcher .ui-button[aria-pressed='true'] {
-    box-shadow: var(--shadow-subtle);
-  }
-  .browser-row {
-    transition:
-      background-color var(--motion-fast),
-      box-shadow var(--motion-fast);
-  }
-  .transaction-summary .summary-total {
-    padding: 1rem;
-    border: 1px solid var(--border);
+
+  /* ---- Dashboard -------------------------------------------------------- */
+
+  .sales-board {
+    overflow: hidden;
     border-radius: var(--radius-card);
-    background: var(--card);
-    box-shadow: var(--shadow-subtle);
   }
-  .summary-toggle {
-    display: inline-flex;
-    align-items: center;
+  .sales-sign {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1.25rem 3rem;
+    padding: 1.5rem;
+    background: var(--primary);
+    color: #fff;
+  }
+  .sales-sign .ui-card:first-child {
+    flex: 1 1 auto;
+  }
+  .sales-sign .metric-value {
+    margin-top: 0.5rem;
+    font-size: 2rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .sales-sign .ui-card:first-child .metric-value {
+    font-size: clamp(2.5rem, 13cqi, 5rem);
+    overflow-wrap: anywhere;
+  }
+  /* The counter under the sign, with a price tag for each count. */
+  .sales-counter {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 1rem;
+    border-top: 0.625rem solid var(--store-wood);
+    background: var(--store-green);
+  }
+  .sales-counter .ui-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     gap: 0.375rem;
-    border-radius: var(--radius-control);
-    padding-inline: 0.5rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.25rem;
+    background: var(--store-cream);
   }
-  .summary-toggle:focus-visible {
+  .sales-counter .metric-value {
+    font-size: 1.75rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .dashboard-sections {
+    display: grid;
+    align-items: start;
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+  .restock-row {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    width: 100%;
+    padding: 0.875rem 1rem;
+    text-align: left;
+    transition: background-color var(--motion-fast);
+  }
+  .restock-row[aria-pressed='true'] {
+    background: var(--accent);
+  }
+  .restock-row:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+  .quick-action {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--card);
+    font-weight: 500;
+    transition: background-color var(--motion-fast);
+  }
+  .quick-action .app-icon {
+    color: var(--primary);
+  }
+  .quick-action-main {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #fff;
+  }
+  .quick-action-main .app-icon {
+    color: inherit;
+  }
+  .quick-action:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
-  .summary-toggle svg {
-    transition: transform var(--motion-fast);
-  }
-  .summary-toggle[aria-expanded='true'] svg {
-    transform: rotate(180deg);
-  }
-  .summary-help {
-    border-left: 2px solid var(--primary);
-    padding-left: 0.75rem;
-  }
-  .application-root .app-shell {
-    box-shadow: var(--shadow-elevated);
-  }
-  .app-shell .shell-navigation {
-    background: linear-gradient(180deg, var(--navigation), var(--surface-tint));
-  }
-  .app-shell .shell-inspector {
-    background: linear-gradient(180deg, var(--surface-tint), var(--secondary));
-  }
-  .app-shell .workspace-canvas {
-    background:
-      radial-gradient(ellipse at 15% 0%, #d7e4fb 0%, transparent 55%),
-      radial-gradient(ellipse at 100% 95%, #dce8ef 0%, transparent 50%),
-      var(--background);
-  }
-  .shell-navigation nav a[aria-current='page'] {
-    box-shadow:
-      inset 3px 0 var(--primary),
-      var(--shadow-subtle);
-  }
-  .shell-navigation nav a {
-    transition:
-      background-color var(--motion-fast),
-      box-shadow var(--motion-fast);
-  }
-  .page-preview .preview-toolbar {
-    background: #ffffffb3;
-    box-shadow: inset 0 1px 0 #ffffff;
-  }
-  .page-preview .page-container {
-    background: transparent;
-  }
-  .page-preview .page-content {
-    animation: workspace-enter 240ms var(--motion-ease) both;
-  }
-  .dashboard-welcome {
-    padding: 1rem 0 0;
-  }
-  .dashboard-metric {
-    position: relative;
-    overflow: hidden;
-  }
-  .dashboard-metric .metric-topline {
-    display: flex;
-    align-items: start;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .dashboard-metric .icon-tile {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-  .dashboard-metric-primary {
-    background-image: linear-gradient(125deg, #ffffff80, #ffffff00);
-    border-color: #3157a030;
-    box-shadow: var(--shadow-elevated);
-  }
-  .dashboard-metric-primary .icon-tile {
-    background: var(--primary);
-    color: white;
-    border-color: var(--primary);
-  }
-  .dashboard-metrics-secondary .icon-tile {
-    width: 2rem;
-    height: 2rem;
-  }
-  .dashboard-metrics-secondary .metric-topline {
-    flex-direction: column-reverse;
-    gap: 0.75rem;
-  }
-  .dashboard-section-heading {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .dashboard-section-heading .app-icon {
-    color: var(--primary);
-  }
-  .quick-action {
-    box-shadow: var(--shadow-subtle);
-    transition:
-      background-color var(--motion-fast),
-      box-shadow var(--motion-fast),
-      transform var(--motion-fast);
-  }
-  .quick-action .action-arrow {
-    margin-left: auto;
-  }
-  .inventory-controls.inventory-toolbar {
+
+  /* ---- Inventory -------------------------------------------------------- */
+
+  .inventory-toolbar {
     display: grid;
     gap: 0.75rem;
-    margin-inline: 0;
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    background: var(--surface-tint);
-    box-shadow: var(--shadow-subtle);
-    backdrop-filter: none;
-  }
-  .inventory-result-count {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .inventory-result-count .app-icon {
-    color: var(--primary);
+    padding-block: 0.75rem;
+    background: var(--background);
   }
   .inventory-item {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-subtle);
-    transition:
-      border-color var(--motion-fast),
-      box-shadow var(--motion-normal);
+    background: var(--card);
+    /* Clear of the search bar when the selected item scrolls into view. */
+    scroll-margin-block: 9rem 1rem;
   }
   .inventory-item[data-selected='true'] {
-    box-shadow:
-      inset 0 3px 0 var(--primary),
-      var(--shadow-elevated);
+    border-color: var(--primary);
+    outline: 2px solid var(--primary);
+    outline-offset: 0;
   }
-  .inventory-item .product-quantities {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
+  .item-shelf {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1rem 0;
+    border-bottom: 0.5rem solid var(--store-wood);
     background: var(--surface-tint);
-    padding: 0.875rem;
   }
-  .inventory-item .product-quantities > div + div {
-    border-left: 1px solid var(--border);
-    padding-left: 1rem;
+  .item-shelf .product-drawing {
+    --good: 5.25rem;
+    width: auto;
+    max-width: 5rem;
   }
-  .auth-page {
-    background:
-      radial-gradient(ellipse at 10% 5%, #dce7fb 0%, transparent 45%),
-      radial-gradient(ellipse at 90% 90%, #e1ebf4 0%, transparent 40%),
-      var(--background);
+  .item-stock {
+    padding-bottom: 0.75rem;
+    text-align: right;
+    font-size: 0.8125rem;
+    line-height: 1.3;
   }
-  .auth-frame {
-    width: 100%;
-    max-width: 66rem;
+  .item-stock .sign {
+    display: block;
+    font-size: 2.25rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  /* A price label clipped to the edge of the shelf. */
+  .item-price {
+    position: relative;
+    align-self: flex-start;
+    margin: -0.375rem 0 0 0.875rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0 0 0.25rem 0.25rem;
+    background: var(--store-yellow);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Sign-in and setup ------------------------------------------------ */
+
+  .auth {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 100dvh;
+    color: var(--foreground);
+  }
+  .auth-sign {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem clamp(1rem, 4vw, 3.5rem) 1.25rem;
+    background: var(--primary);
+    color: #fff;
   }
   .auth-brand {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1.5rem;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    font-size: 1.375rem;
   }
-  .auth-composition {
+  .auth-store {
+    position: relative;
     display: grid;
-    border: 1px solid var(--border);
-    border-radius: 1.5rem;
-    background: var(--card);
-    overflow: hidden;
-    box-shadow: var(--shadow-floating);
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow: clip;
+    background: var(--store-night);
   }
-  .auth-story {
+  .auth-store > .store-awning {
+    --stripe: clamp(2rem, 4.5vw, 4rem);
+    position: absolute;
+    z-index: 3;
+    inset: 0 0 auto;
+  }
+  .auth-strips {
+    position: absolute;
+    inset: 0 0 auto;
     display: none;
+    justify-content: space-between;
+    padding-inline: 3vw;
   }
-  .auth-form-surface {
-    padding: 1.5rem;
-    min-width: 0;
+  .auth-strips > div {
+    display: flex;
+    gap: 2.25vw;
   }
-  .auth-form-surface .field-control {
+  .auth-strips .store-sachets {
+    width: clamp(2.25rem, 3vw, 2.75rem);
+  }
+  .auth-tag {
+    --hang: clamp(4.5rem, 9vw, 7.5rem);
+    --strap: 100vh;
+    --tag-top: var(--store-yellow);
+    z-index: 2;
+    align-self: center;
+    justify-self: center;
+    width: calc(100% - 2rem);
+    max-width: 27rem;
+    margin-block: var(--hang) 2rem;
+    padding: 3.25rem 1.5rem 1.5rem;
+    transform-origin: 50% calc(var(--hang) * -1);
+    animation: tag-swing 1.6s var(--motion-ease) both;
+  }
+  .auth-tag h1 {
+    font-size: 2.25rem;
+    line-height: 1;
+  }
+  .auth-tag .field-control {
     min-height: 3rem;
   }
-  .auth-form-surface label {
-    font-size: 0.8125rem;
+  .auth-tag .ui-button-primary {
+    min-height: 3.25rem;
+    font-size: 1rem;
+    font-weight: 600;
   }
-  .auth-form-surface form > div[role='alert'] {
-    color: var(--destructive);
-  }
-  .auth-assurance {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 1.5rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--border);
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-  }
-  .auth-assurance .app-icon {
+  .auth-link {
+    font-weight: 600;
     color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
+  .auth-link:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  .auth-counter {
+    --good: clamp(4rem, 11svh, 7rem);
+    position: relative;
+  }
+  .auth-counter::after {
+    display: block;
+    height: clamp(1.5rem, 5svh, 3rem);
+    background: var(--store-green);
+    content: '';
+  }
+
   @media (hover: hover) {
-    .ui-button:hover:not(:disabled) {
-      box-shadow: var(--shadow-elevated);
+    .button-yellow:hover {
+      background: #ffcb55;
     }
-    .ui-button-ghost:hover:not(:disabled) {
-      box-shadow: none;
+    .nav-link:hover:not([aria-current='page']) {
+      background: color-mix(in srgb, var(--store-wood) 18%, transparent);
     }
-    .field-control:hover:not(:disabled):not(:focus-visible) {
+    .field-control:hover:not(:disabled, :focus-visible) {
       border-color: var(--primary);
     }
-    .quick-action:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-elevated);
+    .quick-action:hover,
+    .restock-row:hover:not([aria-pressed='true']) {
+      background: var(--surface-tint);
     }
-    .inventory-item:hover {
-      box-shadow: var(--shadow-elevated);
+    .quick-action-main:hover {
+      background: var(--primary-hover);
     }
   }
   @media (min-width: 640px) {
-    .auth-form-surface {
-      padding: 2.25rem;
+    .auth-tag {
+      padding-inline: 2.25rem;
+      padding-bottom: 2rem;
     }
   }
-  @media (min-width: 768px) {
-    .workspace-canvas .page-preview {
-      border-color: #ffffff;
-      border-radius: var(--radius-floating);
-      background: #f8fafff5;
-      box-shadow:
-        var(--shadow-floating),
-        inset 0 1px 0 #ffffff;
-    }
-    @supports (
-      (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
-    ) {
-      .workspace-canvas .page-preview {
-        background: #f8faffde;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-      }
-    }
-  }
-  @media (min-width: 1024px) {
-    .auth-composition {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-    .auth-story {
+  /* Room for the sachets on both sides of the tag. */
+  @media (min-width: 900px) {
+    .auth-strips {
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 2rem;
-      padding: 3rem;
-      background: linear-gradient(150deg, var(--surface-tint), var(--accent));
-      border-right: 1px solid var(--border);
-    }
-    .auth-form-surface {
-      padding: 3rem;
     }
   }
   @container page (min-width: 28rem) {
-    .inventory-controls.inventory-toolbar {
+    .inventory-toolbar {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
     }
   }
-  @media (max-width: 767px) {
-    .workspace-canvas .page-preview {
-      background: var(--surface-tint);
+  @container page (min-width: 36rem) {
+    .sales-sign {
+      padding: 2rem;
     }
-    .page-preview .preview-toolbar {
-      background: var(--card);
+    .sales-sign .metric-value {
+      font-size: 2.75rem;
     }
-    .page-heading h1 {
-      font-size: 1.25rem;
-    }
-  }
-  @media (max-width: 1279px) {
-    .transaction-summary-inline .summary-total {
-      padding: 0.625rem 0.75rem;
+    .sales-counter {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      grid-template-columns: none;
+      padding: 1rem 2rem;
     }
   }
-  @media (min-width: 1280px) {
-    .transaction-summary .summary-toggle {
-      display: none;
+  @container page (min-width: 46rem) {
+    .dashboard-sections {
+      grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr);
     }
   }
 }
@@ -521,28 +516,11 @@
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 @keyframes surface-enter {
   from {
     opacity: 0;
     transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes workspace-enter {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 @keyframes sheet-enter {
@@ -550,19 +528,29 @@
     opacity: 0;
     transform: translateX(12px);
   }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
 }
 @keyframes sheet-enter-left {
   from {
     opacity: 0;
     transform: translateX(-12px);
   }
-  to {
-    opacity: 1;
-    transform: translateX(0);
+}
+/* Set moving by the door, then still. */
+@keyframes tag-swing {
+  0% {
+    rotate: 2.5deg;
+  }
+  30% {
+    rotate: -1.5deg;
+  }
+  60% {
+    rotate: 0.7deg;
+  }
+  85% {
+    rotate: -0.2deg;
+  }
+  100% {
+    rotate: 0deg;
   }
 }
 
@@ -576,16 +564,6 @@
   }
 }
 @media print {
-  .workspace-canvas .page-preview {
-    background: white !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-  .ui-card,
-  .inventory-item,
-  .auth-composition {
-    box-shadow: none !important;
-  }
   *,
   *::before,
   *::after {

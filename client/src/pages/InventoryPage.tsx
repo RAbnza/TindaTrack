@@ -70,9 +70,9 @@ export function InventoryPage({
 
   return (
     <PageContainer>
-      <PageHeader icon="inventory" title="Inventory" description="Current product stock levels." />
+      <PageHeader title="Inventory" description="What’s on the shelf right now." />
 
-      <div className="inventory-controls inventory-toolbar sticky top-0 z-10 mt-5">
+      <div className="inventory-toolbar sticky top-0 z-10 mt-3">
         <label
           htmlFor="product-search"
           className="sr-only"
@@ -104,12 +104,7 @@ export function InventoryPage({
                 !current,
             )
           }
-          className={[
-            'min-h-12 rounded-lg border px-4 text-sm font-medium',
-            showLowStockOnly
-              ? 'border-warning/30 bg-warning-soft text-secondary-foreground'
-              : 'border-input bg-card text-secondary-foreground',
-          ].join(' ')}
+          className="min-h-12"
         >
           <AppIcon name="filter" />
           {showLowStockOnly
@@ -142,8 +137,7 @@ export function InventoryPage({
         filteredProducts.length >
           0 && (
           <>
-            <p className="inventory-result-count mt-5 text-ui text-muted-foreground">
-              <AppIcon name="products" />
+            <p className="mt-2 text-ui text-muted-foreground">
               {
                 filteredProducts.length
               }{' '}

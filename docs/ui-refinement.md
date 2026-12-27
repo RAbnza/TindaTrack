@@ -1,5 +1,7 @@
 # Visual refinement: October 2026
 
+> This records an earlier pass. The store redesign of December 2026 replaced its colours, shadows and shell. See [ui-workspace.md](ui-workspace.md) and [ui-color-theme.md](ui-color-theme.md) for the current design.
+
 This pass follows the updated redesign brief: presentation changes only. The existing Harbor Blue palette, AppShell, routes, data sources, permissions, calculations, validation, and submission handlers remain in place. No backend, API, database, deployment, dependency, or pagination behavior changes were made.
 
 ## Shared components and tokens

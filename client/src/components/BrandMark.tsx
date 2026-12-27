@@ -1,18 +1,18 @@
+/** A T for TindaTrack, made of a store awning on its post. Same drawing as
+    public/favicon.svg. */
 export function BrandMark() {
   return (
-    <div
-      aria-hidden="true"
-      className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"
-    >
-      <svg viewBox="0 0 24 24" fill="none" className="size-6">
-        <path
-          d="m4 8 8-4 8 4-8 4-8-4Zm0 0v8l8 4 8-4V8M12 12v8M8 6l8 4"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>
+    <svg viewBox="0 0 32 32" aria-hidden="true" className="size-9 shrink-0">
+      <rect width="32" height="32" rx="6" fill="var(--primary)" />
+      <path d="M13 12h6v15h-6z" fill="var(--store-yellow)" />
+      <path
+        d="M3.5 6h5v5a2.5 2.5 0 0 1-5 0zm10 0h5v5a2.5 2.5 0 0 1-5 0zm10 0h5v5a2.5 2.5 0 0 1-5 0z"
+        fill="var(--store-red)"
+      />
+      <path
+        d="M8.5 6h5v5a2.5 2.5 0 0 1-5 0zm10 0h5v5a2.5 2.5 0 0 1-5 0z"
+        fill="var(--store-cream)"
+      />
+    </svg>
   )
 }

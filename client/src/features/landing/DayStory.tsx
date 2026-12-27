@@ -7,7 +7,7 @@ import {
   signed,
   stockAfter,
 } from './day'
-import { ColaBottle } from './Goods'
+import { ColaBottle } from '../../components/store/Goods'
 
 const PER_ROW = 9
 const PRICE = 75
@@ -27,7 +27,7 @@ function ShelfScene() {
   return (
     <svg className="lp-scene" viewBox="0 0 640 560" preserveAspectRatio="xMidYMax">
       <defs>
-        <clipPath id="lp-shelf-inside">
+        <clipPath id="store-shelf-inside">
           <rect x="48" y="112" width="544" height="304" />
         </clipPath>
       </defs>
@@ -35,7 +35,7 @@ function ShelfScene() {
       {/* The product's sign and its count. */}
       <path d="M190 96V60M450 96V60" stroke="#d9c691" strokeWidth="4" />
       <rect x="150" y="6" width="340" height="72" rx="8" fill="#fff6e3" />
-      <text x="172" y="53" fontSize="30" fill="#2a1a14" className="lp-label">
+      <text x="172" y="53" fontSize="30" fill="#2a1a14" className="store-label">
         Cola 1L
       </text>
       <text
@@ -44,7 +44,7 @@ function ShelfScene() {
         fontSize="52"
         fill="#c8322b"
         textAnchor="end"
-        className="lp-label"
+        className="store-label"
         data-count
       >
         {CLOSING_STOCK}
@@ -53,7 +53,7 @@ function ShelfScene() {
       {/* The cabinet. */}
       <rect x="32" y="96" width="576" height="336" fill="#3157a0" />
       <rect x="48" y="112" width="544" height="304" fill="#f3e3c3" />
-      <g clipPath="url(#lp-shelf-inside)">
+      <g clipPath="url(#store-shelf-inside)">
         <circle cx="320" cy="112" r="210" fill="#ffd873" opacity=".55" data-glow />
         {Array.from({ length: PEAK_STOCK }, (_, i) => (
           <g
@@ -111,7 +111,7 @@ function ShelfScene() {
             <text x="58" y="25" fontSize="17" fill="#2a1a14" textAnchor="middle" className="lp-tag-label">
               {label}
             </text>
-            <text x="58" y="62" fontSize="34" fill="#2a1a14" textAnchor="middle" className="lp-label">
+            <text x="58" y="62" fontSize="34" fill="#2a1a14" textAnchor="middle" className="store-label">
               {value}
             </text>
           </g>

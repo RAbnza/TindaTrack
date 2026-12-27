@@ -26,7 +26,7 @@ function Label({
   children: string
 }) {
   return (
-    <text x={x} y={y} fontSize={size} fill={fill} textAnchor="middle" className="lp-label">
+    <text x={x} y={y} fontSize={size} fill={fill} textAnchor="middle" className="store-label">
       {children}
     </text>
   )
@@ -78,8 +78,11 @@ const drawings = {
         <rect x="2" y="44" width="52" height="56" rx="5" fill={RED} />
         <rect x="2" y="44" width="52" height="7" rx="3" fill="#cfd6df" />
         <rect x="2" y="93" width="52" height="7" rx="3" fill="#cfd6df" />
-        <path d="M12 68c8-8 20-8 26 0l7-5v10l-7-5c-6 8-18 8-26 0z" fill={CREAM} />
-        <circle cx="18" cy="67" r="1.6" fill={INK} />
+        <rect x="2" y="60" width="52" height="22" fill={CREAM} className="store-plain-band" />
+        <g className="store-detail">
+          <path d="M12 68c8-8 20-8 26 0l7-5v10l-7-5c-6 8-18 8-26 0z" fill={CREAM} />
+          <circle cx="18" cy="67" r="1.6" fill={INK} />
+        </g>
         <Label x={28} y={87} size={8}>SARDINAS</Label>
       </>
     ),
@@ -161,14 +164,53 @@ const drawings = {
       </>
     ),
   },
+  shampoo: {
+    width: 40,
+    art: (
+      <>
+        <rect x="13" y="16" width="14" height="14" rx="2" fill={CREAM} stroke="#d9c691" />
+        <path d="M9 30h22c5 3 7 8 7 14v50c0 4-2 6-5 6H7c-3 0-5-2-5-6V44c0-6 2-11 7-14z" fill={GREEN} />
+        <path d="M2 54h36v28H2z" fill={CREAM} />
+        <path d="M20 58c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 2-7 7-13z" fill={BLUE} />
+      </>
+    ),
+  },
+  bigas: {
+    width: 72,
+    art: (
+      <>
+        <path d="M16 26c8 5 32 5 40 0l5 8c9 16 11 40 7 58-1 5-4 8-9 8H13c-5 0-8-3-9-8-4-18-2-42 7-58z" fill="#e9dfc2" />
+        <path d="M12 32c12 6 36 6 48 0" fill="none" stroke={RED} strokeWidth="4" />
+        <ellipse cx="36" cy="68" rx="20" ry="17" fill={GREEN} />
+        <path d="M36 80V60M36 66c-5 0-8-3-8-8 5 0 8 3 8 8zM36 72c5 0 8-3 8-8-5 0-8 3-8 8z" fill={CREAM} stroke={CREAM} strokeWidth="1.5" />
+      </>
+    ),
+  },
+  kahon: {
+    width: 74,
+    art: (
+      <>
+        <rect x="2" y="42" width="70" height="58" rx="2" fill="#c8935a" />
+        <path d="M2 44c0-1 1-2 2-2h66c1 0 2 1 2 2v10H2z" fill="#a8713d" />
+        <path d="M30 42h14v24l-7-5-7 5z" fill="#e9dfc2" />
+      </>
+    ),
+  },
 } satisfies Record<string, { width: number; art: ReactNode }>
 
 export type GoodName = keyof typeof drawings
 
-export function Good({ name }: { name: GoodName }) {
+/** `plain` leaves off the words, and the fish, to stand in for a real product. */
+export function Good({ name, plain = false }: { name: GoodName; plain?: boolean }) {
   const { width, art } = drawings[name]
   return (
-    <svg className="lp-good" viewBox={`0 0 ${width} 100`} data-good>
+    <svg
+      className="store-good"
+      viewBox={`0 0 ${width} 100`}
+      aria-hidden="true"
+      data-good
+      data-plain={plain || undefined}
+    >
       {art}
     </svg>
   )
@@ -189,7 +231,7 @@ export function SachetStrip({ name, count }: { name: SachetName; count: number }
   const { fill, band, text, size } = sachets[name]
   const ink = fill === CREAM ? BLUE : fill === YELLOW ? INK : CREAM
   return (
-    <svg className="lp-sachets" viewBox={`0 0 46 ${count * 40 + 14}`} data-sachets>
+    <svg className="store-sachets" viewBox={`0 0 46 ${count * 40 + 14}`} data-sachets>
       <path d="M23 0v14" stroke="#d9c691" strokeWidth="2" />
       {Array.from({ length: count }, (_, i) => (
         <g key={i} transform={`translate(0 ${i * 40 + 14})`}>
@@ -207,7 +249,7 @@ export function SachetStrip({ name, count }: { name: SachetName; count: number }
 /** The store cat, asleep on the counter. */
 export function Cat() {
   return (
-    <svg className="lp-cat" viewBox="0 0 120 58">
+    <svg className="store-cat" viewBox="0 0 120 58" aria-hidden="true">
       <path
         d="M100 50c16 0 18-14 9-20"
         fill="none"
